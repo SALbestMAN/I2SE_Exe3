@@ -5,7 +5,6 @@ import urllib.error
 import urllib.request
 
 from .allocator import Allocator, find_options
-from .elevator import PASSENGER_WEIGHT_KG
 
 DOOR_ACTIONS = [None, "open", "exit", "board", "close"]  # same order as in elevator.h
 
@@ -71,9 +70,7 @@ def describe(elevator):
     return {
         "id": elevator.id,
         "floors": elevator.floors,
-        "capacity": min(
-            elevator.max_persons, int(elevator.max_weight_kg // PASSENGER_WEIGHT_KG)
-        ),
+        "capacity": elevator.capacity,
         "door_open_s": elevator.door_open_s,
         "door_close_s": elevator.door_close_s,
         "boarding_s": elevator.boarding_time["mean"],
