@@ -12,6 +12,7 @@ from elevator_system.esp32_allocator import Esp32Allocator
 from elevator_system.generator import PATTERNS, RequestGenerator
 from elevator_system.models import Building
 from elevator_system.simulator import Simulator
+from elevator_system.standby import SpreadStandby
 
 
 class CompareAllocator(Allocator):
