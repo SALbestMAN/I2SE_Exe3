@@ -13,6 +13,7 @@ DOOR_ACTIONS = [None, "open", "exit", "board", "close"]  # same order as in elev
 class Esp32Allocator(Allocator):
     TIMEOUT_S = 5
     TRIES = 3
+    VERSION = "version 2"  # must be the same as in elevator_allocator.ino
 
     def __init__(self, address):
         """`address` is what the Serial Monitor shows, such as 192.168.0.153"""
@@ -21,8 +22,11 @@ class Esp32Allocator(Allocator):
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def connect(self):
-        """Check that the ESP32 answers."""
-        self._send("/")
+        """Check that the ESP32 answers and runs the right program."""
+        if self.VERSION not in self._send("/"):
+            raise ConnectionError(
+                "The ESP32 has an old program. " "Upload esp32/elevator_allocator again"
+            )
 
     def choose(self, request, elevators):
         options = find_options(request, elevators)
@@ -66,6 +70,7 @@ def describe(elevator):
 
     return {
         "id": elevator.id,
+        "floors": elevator.floors,
         "capacity": min(
             elevator.max_persons, int(elevator.max_weight_kg // PASSENGER_WEIGHT_KG)
         ),
@@ -78,6 +83,7 @@ def describe(elevator):
         "speed": elevator.speed,
         "direction": elevator.direction,
         "target": elevator.target,
+        "empty_goal": elevator.empty_goal,
         "waiting": pack(elevator.waiting),
         "passengers": pack(elevator.passengers),
         "door_action": DOOR_ACTIONS.index(elevator.door_action),
