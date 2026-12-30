@@ -65,9 +65,4 @@ Open the GUI in the browser:
 - [Low-level design](docs/low-level-design.md)
 - [Allocation method](docs/allocation-method.md)
 - [Simulation parameters](docs/simulation-parameters.md)
-
-## Credits
-
-- The images of the GUI were rendered with Blender.
-- The people are based on the MakeHuman base mesh (CC0).
-- AI (Claude) was used for help with the design, the code and the images.
+- [Testing strategy](docs/testing-strategy.md)
