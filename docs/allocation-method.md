@@ -62,3 +62,13 @@ floor. We compare our method with it in the simulation.
 
 The method is greedy: it does not know future requests and does not
 change earlier decisions. It does not always give the best possible total.
+
+## With the AI model
+
+`--method ai` adds a price for keeping an elevator busy, because in rush hour
+a busy elevator makes the next passengers wait:
+
+    cost = growth of the total time + weight x growth of the busy time
+
+The weight changes with the traffic. A trained model chooses it.
+See [Sensors and AI](sensors-and-ai.md).
