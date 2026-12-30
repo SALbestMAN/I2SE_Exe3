@@ -11,8 +11,11 @@ flowchart LR
     A -->|elevator ID| S
     A -.- P[Runs on the PC]
     A -.- E[Runs on the ESP32, over WiFi]
+    M[AI traffic model] -->|weight| A
     S -->|calls + empty elevators| B[Standby, optional]
     B -->|waiting floors| S
+    S -->|sensor readings| K[Control center, optional]
+    K -->|slow down, stop service| S
     S --> O[Output file]
     S --> U[GUI]
 ```
@@ -24,8 +27,13 @@ flowchart LR
 - **Simulator:** advances time, moves the elevators, and handles
   passengers getting on and off.
 - **Allocator:** chooses an elevator for each request.
+- **AI traffic model (optional):** recognizes the traffic and tells the
+  Allocator how expensive a busy elevator is now.
+  See [Sensors and AI](sensors-and-ai.md).
 - **Standby (optional):** chooses where empty elevators wait for the next
   passengers. See [Comparison with a paper](paper-comparison.md).
+- **Control center (optional):** reads the sensors of all the elevators and
+  reacts to problems. See [Sensors and AI](sensors-and-ai.md).
 - **Output:** writes the allocations and the elevator stops to a file.
 - **GUI:** shows the elevators and passengers of a simulation.
 
@@ -36,8 +44,8 @@ request and the elevator states, and gets back an elevator ID. It does
 not need to know whether the answer came from the PC or from the ESP32,
 so we can switch between them without changing the Simulator.
 
-The Standby part is separate too, so every allocator can run with it or
-without it.
+The Standby and the Control center are separate too, so every allocator can
+run with them or without them.
 
 ## Flow of one request
 
