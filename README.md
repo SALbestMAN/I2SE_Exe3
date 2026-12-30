@@ -41,8 +41,33 @@ Arrival time is when the passenger reaches the destination floor.
 - Controlling real elevators, motors or doors
 - Real sensors (their values are simulated)
 
+## How to run
+
+Python 3 is required. No packages need to be installed.
+Run the commands from the main folder of the project.
+
+Create a request list:
+
+    python3 -m elevator_system.generator config/building.json data/requests.csv --pattern morning
+
+Run a simulation and save the results:
+
+    python3 -m elevator_system config/building.json data/requests.csv results/ours.csv --method ours
+    python3 -m elevator_system config/building.json data/requests.csv results/nearest.csv --method nearest
+
+Open the GUI in the browser:
+
+    python3 -m elevator_system.gui
+
 ## Documents
 
 - [High-level design](docs/high-level-design.md)
 - [Low-level design](docs/low-level-design.md)
 - [Allocation method](docs/allocation-method.md)
+- [Simulation parameters](docs/simulation-parameters.md)
+
+## Credits
+
+- The images of the GUI were rendered with Blender.
+- The people are based on the MakeHuman base mesh (CC0).
+- AI (Claude) was used for help with the design, the code and the images.
