@@ -1,0 +1,49 @@
+{
+  "seed": 2026,
+  "building": {
+    "name": "Our Test Building",
+    "floors": { "min": 0, "max": 11 },
+    "metadata": {
+      "building_type": "office",
+      "lobby_floor": 0
+    },
+    "elevators": [
+      {
+        "id": "A",
+        "floors": { "min": 0, "max": 11 },
+        "initial_floor": 0,
+        "max_weight_kg": 640,
+        "max_persons": 8,
+        "door_open_s": 1.5,
+        "door_close_s": 1.5,
+        "max_speed_floors_per_s": 1.2,
+        "acceleration_floors_per_s2": 0.8,
+        "boarding_time_s": { "mean": 1.0, "std": 0.2, "min": 0.5 }
+      },
+      {
+        "id": "B",
+        "floors": { "min": 0, "max": 11 },
+        "initial_floor": 5,
+        "max_weight_kg": 640,
+        "max_persons": 8,
+        "door_open_s": 1.5,
+        "door_close_s": 1.5,
+        "max_speed_floors_per_s": 1.2,
+        "acceleration_floors_per_s2": 0.8,
+        "boarding_time_s": { "mean": 1.0, "std": 0.2, "min": 0.5 }
+      },
+      {
+        "id": "C",
+        "floors": { "min": 0, "max": 11 },
+        "initial_floor": 11,
+        "max_weight_kg": 800,
+        "max_persons": 10,
+        "door_open_s": 1.5,
+        "door_close_s": 1.5,
+        "max_speed_floors_per_s": 1.5,
+        "acceleration_floors_per_s2": 0.8,
+        "boarding_time_s": { "mean": 1.0, "std": 0.2, "min": 0.5 }
+      }
+    ]
+  }
+}
