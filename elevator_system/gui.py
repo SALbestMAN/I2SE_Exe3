@@ -14,7 +14,10 @@ from urllib.parse import parse_qs, urlparse
 from .__main__ import METHODS, load_requests
 from .generator import RequestGenerator
 from .models import Building
+from .sensors import ControlCenter
 from .simulator import Simulator
+from .standby import SpreadStandby
+from .traffic_ai import AiAllocator
 
 BUILDING_FILE = "config/building.json"
 REQUESTS_FILE = "data/requests.csv"
@@ -43,10 +46,29 @@ def change_size(data, floors, elevators):
     return data
 
 
-def run_simulation(floors=None, elevators=None, method="ours"):
+class WatchedAi(AiAllocator):
+    """Also remembers what the AI thought at every call, to show it."""
+
+    def __init__(self, lobby_floor):
+        super().__init__(lobby_floor)
+        self.thoughts = []  # (time, pattern, chance, weight)
+
+    def choose(self, request, elevators):
+        answer = super().choose(request, elevators)
+        pattern, chance = self.traffic_now()
+        self.thoughts.append(
+            [request.time_s, pattern, round(chance, 3), round(self.weight, 2)]
+        )
+        return answer
+
+
+def run_simulation(
+    floors=None, elevators=None, method="ours", sensors=False, worn=None
+):
     """Run one simulation and return everything the page needs to show it.
 
     Without a new size, it uses our own building and request files.
+    The AI method also sends empty elevators to wait at good floors.
     """
     with open(BUILDING_FILE, encoding="utf-8") as file:
         data = json.load(file)
@@ -60,7 +82,12 @@ def run_simulation(floors=None, elevators=None, method="ours"):
         building = Building(change_size(data, floors, elevators))
         requests = RequestGenerator(building).generate(100, 600)
 
-    simulator = Simulator(building, requests, METHODS[method]())
+    if method == "ai":
+        allocator, standby = WatchedAi(building.lobby_floor), SpreadStandby()
+    else:
+        allocator, standby = METHODS[method](), None
+    control = ControlCenter(building, worn) if sensors else None
+    simulator = Simulator(building, requests, allocator, standby, control)
     frames = [[] for _ in building.elevators]
     save_frame(building, frames)
     while not simulator.is_finished():
@@ -76,6 +103,8 @@ def run_simulation(floors=None, elevators=None, method="ours"):
         "end": simulator.time_s,
         "frames": frames,
         "people": list_people(simulator, building),
+        "ai": allocator.thoughts if method == "ai" else None,
+        "sensors": list_sensors(control, building) if control else None,
     }
 
 
@@ -105,6 +134,24 @@ def list_people(simulator, building):
     return list(people.values())
 
 
+def list_sensors(control, building):
+    """The readings of every elevator (one per second) and all the alerts."""
+    numbers = {e.id: i for i, e in enumerate(building.elevators)}
+    readings = [[] for _ in building.elevators]
+    for r in control.readings:
+        readings[numbers[r.elevator_id]].append(
+            [round(r.speed, 2), round(r.weight_kg), round(r.vibration)]
+        )
+    return {
+        "readings": readings,
+        "limits": [e.max_weight_kg for e in building.elevators],
+        "alerts": [
+            [round(time_s, 1), numbers[elevator_id], problem, reaction]
+            for time_s, elevator_id, problem, reaction in control.alerts
+        ],
+    }
+
+
 class GuiHandler(SimpleHTTPRequestHandler):
     """Sends the files of the gui folder, and simulation results at /run."""
 
@@ -120,13 +167,19 @@ class GuiHandler(SimpleHTTPRequestHandler):
             method = query.get("method", ["ours"])[0]
             if floors not in range(MAX_FLOORS + 1) or floors == 1:
                 raise ValueError("bad number of floors")
-            if elevators not in range(MAX_ELEVATORS + 1) or method not in METHODS:
-                raise ValueError("bad elevators or method")
+            if elevators not in range(MAX_ELEVATORS + 1):
+                raise ValueError("bad number of elevators")
+            if method not in [*METHODS, "ai"]:
+                raise ValueError("bad method")
+            sensors = "sensors" in query
+            worn = query.get("worn", [None])[0]
         except ValueError as error:
             self.send_error(400, str(error))
             return
 
-        body = json.dumps(run_simulation(floors, elevators, method)).encode()
+        body = json.dumps(
+            run_simulation(floors, elevators, method, sensors, worn)
+        ).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
