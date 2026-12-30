@@ -12,7 +12,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from .__main__ import METHODS, load_requests
-from .generator import RequestGenerator
+from .generator import PATTERNS, RequestGenerator
 from .models import Building
 from .sensors import ControlCenter
 from .simulator import Simulator
@@ -63,11 +63,11 @@ class WatchedAi(AiAllocator):
 
 
 def run_simulation(
-    floors=None, elevators=None, method="ours", sensors=False, worn=None
+    floors=None, elevators=None, method="ours", sensors=False, worn=None, pattern=None
 ):
     """Run one simulation and return everything the page needs to show it.
 
-    Without a new size, it uses our own building and request files.
+    Without a new size or traffic, it uses our own building and request files.
     The AI method also sends empty elevators to wait at good floors.
     """
     with open(BUILDING_FILE, encoding="utf-8") as file:
@@ -76,11 +76,13 @@ def run_simulation(
     floors = floors or len(building.floors)
     elevators = elevators or len(building.elevators)
 
-    if (floors, elevators) == (len(building.floors), len(building.elevators)):
+    same_size = (floors, elevators) == (len(building.floors), len(building.elevators))
+    if not same_size:
+        building = Building(change_size(data, floors, elevators))
+    if same_size and pattern in (None, "morning"):  # the file has morning traffic
         requests = load_requests(REQUESTS_FILE)
     else:
-        building = Building(change_size(data, floors, elevators))
-        requests = RequestGenerator(building).generate(100, 600)
+        requests = RequestGenerator(building, pattern or "lunch").generate(100, 600)
 
     if method == "ai":
         allocator, standby = WatchedAi(building.lobby_floor), SpreadStandby()
@@ -171,6 +173,9 @@ class GuiHandler(SimpleHTTPRequestHandler):
                 raise ValueError("bad number of elevators")
             if method not in [*METHODS, "ai"]:
                 raise ValueError("bad method")
+            pattern = query.get("pattern", [None])[0]
+            if pattern not in [None, *PATTERNS]:
+                raise ValueError("bad pattern")
             sensors = "sensors" in query
             worn = query.get("worn", [None])[0]
         except ValueError as error:
@@ -178,7 +183,7 @@ class GuiHandler(SimpleHTTPRequestHandler):
             return
 
         body = json.dumps(
-            run_simulation(floors, elevators, method, sensors, worn)
+            run_simulation(floors, elevators, method, sensors, worn, pattern)
         ).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
