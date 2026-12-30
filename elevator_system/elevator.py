@@ -30,6 +30,8 @@ class Elevator:
         self.door_action = None  # "open", "exit", "board", "close" or None
         self.door_request = None  # who is getting on or off now
         self.door_time_left = 0.0
+        self.standby_floor = None  # where to wait when there is nothing to do
+        self.empty_goal = None  # the floor it is going to without passengers
 
         # Seed for random boarding times. None means: always use the average.
         self.seed = None
@@ -62,6 +64,7 @@ class Elevator:
             return self._step_doors(dt)
         self.target = self._choose_target()
         if self.target is None:
+            self._move_empty(dt)
             return []
         if self.target == self.position:
             self._start_door_action("open", None, self.door_open_s)
@@ -111,19 +114,43 @@ class Elevator:
 
     # ---------- Moving ----------
 
+    def _move_empty(self, dt):
+        """Go to the standby floor without passengers, and keep the doors closed."""
+        if self.speed == 0:
+            if self.waiting or self.standby_floor in (None, self.position):
+                return
+            self.direction = UP if self.standby_floor > self.position else DOWN
+            self.empty_goal = self.standby_floor
+        elif self.waiting or self.standby_floor != self.empty_goal:
+            # A new passenger is behind us: stop as soon as possible, then turn
+            self.empty_goal = min(
+                (
+                    f
+                    for f in self.floors
+                    if f == self.empty_goal or self._can_stop_at(f)
+                ),
+                key=self._distance_ahead,
+            )
+        self._drive_to(self.empty_goal, dt)
+
     def _move(self, dt):
-        distance = self._distance_ahead(self.target)
+        if self._drive_to(self.target, dt):
+            self._start_door_action("open", None, self.door_open_s)
+
+    def _drive_to(self, floor, dt):
+        """Move for dt seconds. Returns True if the elevator arrived."""
+        distance = self._distance_ahead(floor)
         self.speed = min(
             self.speed + self.acceleration * dt,  # speed up
             self.max_speed,  # speed limit
             math.sqrt(2 * self.acceleration * distance),
         )  # brake in time
         if self.speed * dt >= distance:  # arrived
-            self.position = self.target
+            self.position = floor
             self.speed = 0.0
-            self._start_door_action("open", None, self.door_open_s)
-        else:
-            self.position += self.direction * self.speed * dt
+            return True
+        self.position += self.direction * self.speed * dt
+        return False
 
     # ---------- Doors and passengers ----------
 
