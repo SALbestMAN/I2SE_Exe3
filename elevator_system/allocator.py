@@ -21,6 +21,26 @@ class NearestAllocator(Allocator):
         return best.id
 
 
+class ClosestCarAllocator(Allocator):
+    """The baseline of the paper (Tsai et al., 2025).
+
+    The closest idle elevator. If all are busy: the one with the shortest queue.
+    """
+
+    def choose(self, request, elevators):
+        options = find_options(request, elevators)
+
+        def distance(e):
+            return abs(e.position - request.src)
+
+        idle = [e for e in options if e.is_idle()]
+        if idle:
+            return min(idle, key=distance).id
+        return min(
+            options, key=lambda e: (len(e.waiting) + len(e.passengers), distance(e))
+        ).id
+
+
 class LocalAllocator(Allocator):
     """Our method: the elevator whose total time grows the least."""
 
