@@ -3,6 +3,11 @@
 A system that chooses the best elevator for each passenger request,
 in order to minimize the total waiting time.
 
+**Main result:** compared with choosing the nearest elevator, our method
+reduced the total waiting time by 28% to 45%, depending on the traffic.
+It gives the same answers on the PC and on an ESP32.
+See [Results](docs/results.md).
+
 ## Problem definition
 
 **Input:** a building with N floors, M elevators (each with its own
@@ -33,7 +38,7 @@ Arrival time is when the passenger reaches the destination floor.
 - Elevator allocation method
 - Building simulator with a GUI
 - Output file with the allocations and elevator stops
-- Allocation method running on an ESP32, connected over WiFi or BLE
+- Allocation method running on an ESP32, connected over WiFi
 - Tests and a short summary of the results
 
 **Out of scope:**
@@ -59,6 +64,22 @@ Open the GUI in the browser:
 
     python3 -m elevator_system.gui
 
+Run the tests:
+
+    python3 -m unittest
+
+## ESP32
+
+1. In the Arduino IDE, install **esp32** by Espressif Systems (Boards Manager)
+   and **ArduinoJson** by Benoit Blanchon (Library Manager).
+2. In `esp32/elevator_allocator`, copy `secrets_example.h` to `secrets.h`
+   and write the name and password of a 2.4 GHz WiFi network.
+3. Open `elevator_allocator.ino`, choose the board and upload.
+4. The Serial Monitor shows the address of the ESP32. Use it here:
+
+   python3 -m examples.compare_esp32 ADDRESS
+   python3 -m elevator_system config/building.json data/requests.csv results/esp32.csv --method esp32 --address ADDRESS
+
 ## Documents
 
 - [High-level design](docs/high-level-design.md)
@@ -66,3 +87,4 @@ Open the GUI in the browser:
 - [Allocation method](docs/allocation-method.md)
 - [Simulation parameters](docs/simulation-parameters.md)
 - [Testing strategy](docs/testing-strategy.md)
+- [Results](docs/results.md)
