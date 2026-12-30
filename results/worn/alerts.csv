@@ -1,0 +1,12 @@
+time_s,elevator_id,problem,reaction
+141.0,B,VIBRATION_WARNING,"half speed, call a technician"
+200.3,C,DOOR_BLOCKED,the door opens again
+219.2,B,DOOR_BLOCKED,the door opens again
+224.9,A,DOOR_BLOCKED,the door opens again
+246.2,C,DOOR_BLOCKED,the door opens again
+306.0,B,VIBRATION_DANGER,"repair needed, no new passengers"
+321.4,B,DOOR_BLOCKED,the door opens again
+446.1,A,DOOR_BLOCKED,the door opens again
+450.8,C,DOOR_BLOCKED,the door opens again
+578.2,A,DOOR_BLOCKED,the door opens again
+590.4,C,DOOR_BLOCKED,the door opens again
