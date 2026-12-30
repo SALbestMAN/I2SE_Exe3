@@ -3,10 +3,15 @@
 A system that chooses the best elevator for each passenger request,
 in order to minimize the total waiting time.
 
-**Main result:** compared with choosing the nearest elevator, our method
-reduced the total waiting time by 28% to 45%, depending on the traffic.
-It gives the same answers on the PC and on an ESP32.
-See [Results](docs/results.md).
+**Main results**
+
+- Compared with choosing the nearest elevator, our method reduced the total
+  waiting time by 28% to 45%, depending on the traffic. See [Results](docs/results.md).
+- We implemented the method of a research paper (2025) in our simulator and
+  improved it. With the same passengers, our version had a lower waiting time
+  in all four scenarios. See [Comparison with a paper](docs/paper-comparison.md).
+- The method gave the same answers on the PC and on a real ESP32
+  (800 of 800 requests).
 
 ## Problem definition
 
@@ -39,12 +44,21 @@ Arrival time is when the passenger reaches the destination floor.
 - Building simulator with a GUI
 - Output file with the allocations and elevator stops
 - Allocation method running on an ESP32, connected over WiFi
+- Comparison with the method of a research paper
 - Tests and a short summary of the results
 
 **Out of scope:**
 
 - Controlling real elevators, motors or doors
-- Real sensors (their values are simulated)
+- Real sensors
+
+## Smart elevator features
+
+| Feature                   | In this project                                                                                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Destination dispatch      | Yes. Every request includes the destination floor, and passengers with similar trips are usually grouped, because sharing a ride adds little time.                           |
+| Sensors and monitoring    | Partly, simulated: position, speed, number of passengers and door state. Vibrations and door obstructions are not included.                                                  |
+| AI and traffic algorithms | The system follows the recent calls and sends empty elevators to wait where new passengers are expected (`--standby spread`). It uses statistics and not a trained AI model. |
 
 ## How to run
 
@@ -60,13 +74,20 @@ Run a simulation and save the results:
     python3 -m elevator_system config/building.json data/requests.csv results/ours.csv --method ours
     python3 -m elevator_system config/building.json data/requests.csv results/nearest.csv --method nearest
 
+Options:
+
+- `--method`: `ours`, `nearest`, `closest-car` (the paper's baseline) or `esp32`
+- `--standby`: `none`, `paper` or `spread` (our version)
+
 Open the GUI in the browser:
 
     python3 -m elevator_system.gui
 
-Run the tests:
+Run the tests and the comparisons:
 
     python3 -m unittest
+    python3 -m examples.compare_methods
+    python3 -m examples.compare_paper
 
 ## ESP32
 
@@ -88,3 +109,12 @@ Run the tests:
 - [Simulation parameters](docs/simulation-parameters.md)
 - [Testing strategy](docs/testing-strategy.md)
 - [Results](docs/results.md)
+- [Comparison with a paper](docs/paper-comparison.md)
+
+## Credits
+
+- The standby method is based on I-N. Tsai et al., _Optimization of Elevator
+  Standby Scheduling Strategy in Smart Buildings_, 2025.
+- The images of the GUI were rendered with Blender.
+- The people are based on the MakeHuman base mesh (CC0).
+- AI (Claude) was used for help with the design, the code and the images.
