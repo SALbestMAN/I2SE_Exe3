@@ -12,11 +12,19 @@ classDiagram
     Allocator <|-- NearestAllocator
     Allocator <|-- ClosestCarAllocator
     Allocator <|-- Esp32Allocator
+    LocalAllocator <|-- BusyCostAllocator
+    BusyCostAllocator <|-- AiAllocator
+    AiAllocator --> TrafficModel
     PatternStandby <|-- SpreadStandby
     Building "1" *-- "many" Elevator
+    Elevator --> ElevatorSensors : optional
+    ControlCenter --> Building
+    ControlCenter ..> Reading
+    ElevatorSensors ..> Reading
     Simulator --> Building
     Simulator --> Allocator
     Simulator --> PatternStandby : optional
+    Simulator --> ControlCenter : optional
     Simulator --> OutputWriter
     GuiHandler ..> Simulator
     RequestGenerator --> Building
@@ -40,15 +48,16 @@ One elevator and its current state.
 - Fixed data: `id`, `floors`, `max_persons`, `max_weight_kg`,
   `max_speed`, `acceleration`, door times, boarding time
 - State: `position`, `speed`, `direction`, `target`, `waiting`,
-  `passengers`, `door_action`
+  `passengers`, `door_action`, `capacity`
 - `standby_floor`: where it should wait when it has nothing to do
 - `empty_goal`: the floor it is going to now without passengers
+- `in_service`: False if it must not get new passengers
 - `can_serve(src, dst)`: does it stop at both floors?
 - `is_full()`: has it reached its capacity?
 - `is_idle()`: does it have nothing to do?
 - `add_request(request)`: adds a passenger to pick up
 - `step(dt)`: advances the elevator by `dt` seconds and returns the
-  pickups and drop-offs that happened
+  events that happened, such as pickups and drop-offs
 
 A new passenger can interrupt an empty ride. If the passenger is behind the
 elevator, it stops at the next possible floor and then turns.
@@ -97,6 +106,28 @@ Sends the request to the ESP32 and returns its answer.
 - Created with: the address of the ESP32
 - `connect()`: checks that the ESP32 answers and runs the right program
 
+### BusyCostAllocator (`traffic_ai.py`, extends LocalAllocator)
+
+Our method with a price for keeping an elevator busy.
+
+- Created with: `weight`, the size of this price
+
+### AiAllocator (`traffic_ai.py`, extends BusyCostAllocator)
+
+Changes the weight for every request, to match the traffic now.
+See [Sensors and AI](sensors-and-ai.md).
+
+- Created with: `lobby_floor` and an optional `model`
+- `traffic_now()`: returns the recognized pattern and its chance
+
+### TrafficModel (`traffic_ai.py`)
+
+The trained model. `train_ai.py` creates its file.
+
+- `from_file(path)`: loads the model
+- `pattern_chances(kinds)`: how likely every traffic pattern is
+- `busy_weight(kinds, rate)`: the learned weight for this traffic
+
 ### PatternStandby (`standby.py`)
 
 The paper's method for choosing where an empty elevator waits.
@@ -112,12 +143,33 @@ See [Comparison with a paper](paper-comparison.md).
 Our improvement. It also looks at where the other empty elevators wait, and
 plans again after every new call.
 
+### ElevatorSensors (`sensors.py`)
+
+The simulated sensors of one elevator.
+
+- `read(time_s, elevator)`: returns a `Reading` with the position, speed,
+  weight, vibration and door
+- `weight_of(passengers)`: the weight sensor
+- `is_door_blocked()`: the door sensor
+
+### ControlCenter (`sensors.py`)
+
+Watches all the elevators.
+
+- Created with: `building`, and optionally the ID of a worn elevator
+- `update(time_s)`: reads all the sensors once per second
+- `check(reading, elevator)`: looks for problems and reacts
+- `report(time_s, elevator_id, problem, reaction)`: adds an alert
+- `save(folder)`: writes `readings.csv` and `alerts.csv`
+
 ### Simulator (`simulator.py`)
 
 Runs the simulation.
 
-- Created with: `building`, `requests`, `allocator`, and an optional `standby`
-- `step()`: handles new requests and moves all elevators by 0.1 seconds
+- Created with: `building`, `requests`, `allocator`, and optionally
+  `standby` and `control`
+- `step()`: handles new requests, moves all elevators by 0.1 seconds and
+  updates the control center
 - `run()`: repeats `step` until all passengers have arrived
 - `is_finished()`: have all passengers arrived?
 - `total_waiting_time()`: sum of (arrival time - call time)
@@ -141,8 +193,8 @@ Runs the simulation.
 
 - **Abstraction and polymorphism:** the Simulator only knows the
   `Allocator` class, so any allocator can be used without changing it.
-- **Inheritance:** `SpreadStandby` reuses the paper's method and changes only
-  the parts that we improved.
+- **Inheritance:** `AiAllocator` and `SpreadStandby` reuse an existing method
+  and change only the parts that we improved.
 - **Single responsibility:** each class has one job. For example, the
   Simulator does not draw and does not write files.
 - **Separation of the GUI:** the Simulator does not know that the GUI
