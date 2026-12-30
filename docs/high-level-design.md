@@ -10,7 +10,9 @@ flowchart LR
     S -->|request + elevator states| A{Allocator}
     A -->|elevator ID| S
     A -.- P[Runs on the PC]
-    A -.- E[Runs on the ESP32, over WiFi or BLE]
+    A -.- E[Runs on the ESP32, over WiFi]
+    S -->|calls + empty elevators| B[Standby, optional]
+    B -->|waiting floors| S
     S --> O[Output file]
     S --> U[GUI]
 ```
@@ -22,8 +24,10 @@ flowchart LR
 - **Simulator:** advances time, moves the elevators, and handles
   passengers getting on and off.
 - **Allocator:** chooses an elevator for each request.
-- **Output:** writes the results and computes the total waiting time.
-- **GUI:** shows the elevators and passengers during the simulation.
+- **Standby (optional):** chooses where empty elevators wait for the next
+  passengers. See [Comparison with a paper](paper-comparison.md).
+- **Output:** writes the allocations and the elevator stops to a file.
+- **GUI:** shows the elevators and passengers of a simulation.
 
 ## Main design decision
 
@@ -32,6 +36,9 @@ request and the elevator states, and gets back an elevator ID. It does
 not need to know whether the answer came from the PC or from the ESP32,
 so we can switch between them without changing the Simulator.
 
+The Standby part is separate too, so every allocator can run with it or
+without it.
+
 ## Flow of one request
 
 1. A passenger's request arrives at its call time.
@@ -39,3 +46,6 @@ so we can switch between them without changing the Simulator.
 3. The Allocator returns the ID of the chosen elevator.
 4. The elevator picks up the passenger and takes them to the destination.
 5. The Output records the allocation and each stop.
+
+When an elevator has no passengers, the Standby part can send it to a floor
+where new passengers are expected.
