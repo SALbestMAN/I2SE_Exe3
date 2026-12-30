@@ -9,6 +9,7 @@ from .models import Building, Request
 from .sensors import ControlCenter
 from .simulator import Simulator
 from .standby import PatternStandby, SpreadStandby
+from .traffic_ai import AiAllocator
 
 METHODS = {
     "ours": LocalAllocator,
@@ -37,7 +38,7 @@ def main():
     parser.add_argument("building", help="building JSON file")
     parser.add_argument("requests", help="requests CSV file")
     parser.add_argument("output", help="results CSV file to create")
-    parser.add_argument("--method", choices=[*METHODS, "esp32"], default="ours")
+    parser.add_argument("--method", choices=[*METHODS, "ai", "esp32"], default="ours")
     parser.add_argument(
         "--standby", choices=STANDBY, default="none", help="where empty elevators wait"
     )
@@ -60,6 +61,8 @@ def main():
             parser.error("--method esp32 also needs --address")
         allocator = Esp32Allocator(args.address)
         allocator.connect()
+    elif args.method == "ai":
+        allocator = AiAllocator(building.lobby_floor)
     else:
         allocator = METHODS[args.method]()
 
