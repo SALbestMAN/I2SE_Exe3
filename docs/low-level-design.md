@@ -9,6 +9,7 @@ classDiagram
         +choose(request, elevators) str
     }
     Allocator <|-- LocalAllocator
+    Allocator <|-- NearestAllocator
     Allocator <|-- Esp32Allocator
     Building "1" *-- "many" Elevator
     Simulator --> Building
@@ -62,7 +63,12 @@ Creates a random request list for a building.
 
 ### LocalAllocator (extends Allocator)
 
-Calculates the choice on the PC.
+Our allocation method, calculated on the PC.
+See [Allocation method](allocation-method.md).
+
+### NearestAllocator (extends Allocator)
+
+Baseline: chooses the elevator closest to the source floor.
 
 ### Esp32Allocator (extends Allocator)
 
