@@ -23,18 +23,30 @@ To repeat the comparison:
 
     python3 -m examples.compare_methods
 
+## Comparison with a research paper
+
+We also implemented the method of a research paper and improved it.
+The results are in [Comparison with a paper](paper-comparison.md).
+
 ## ESP32
 
 Board: Waveshare ESP32-S3-Zero, connected over WiFi.
 
-| Check                           | Result                          |
-| ------------------------------- | ------------------------------- |
-| Same answer as Python           | 400 of 400 requests             |
-| Average time for one answer     | 52.0 ms                         |
-| Longest time for one answer     | 101.6 ms                        |
-| Total time of a full simulation | 2492.2 s, the same as on the PC |
+| Check                                    | Result                          |
+| ---------------------------------------- | ------------------------------- |
+| Same answer as Python                    | 800 of 800 requests             |
+| Average time for one answer              | 48.4 ms                         |
+| Longest time for one answer              | 98.3 ms                         |
+| Total time of a simulation               | 2492.2 s, the same as on the PC |
+| Total time of a simulation, with standby | 2477.9 s, the same as on the PC |
 
-The times include sending the message over WiFi and back.
+Half of the 800 requests were tested with our standby method.
+The times include sending the message over WiFi and back, so they change
+a little between runs.
+
+To repeat the check, with the address of the ESP32:
+
+    python3 -m examples.compare_esp32 ADDRESS
 
 ## Conclusions
 
@@ -44,13 +56,13 @@ The times include sending the message over WiFi and back.
   sends many passengers to the same elevator.
 - The longest time is also shorter on average, although the method
   only tries to reduce the total.
-- The ESP32 is fast enough for real time: it answers in about 0.1
-  seconds or less.
+- The ESP32 is fast enough for real time: on average it answers in about
+  0.05 seconds.
 
 ## Limitations
 
 - The method does not know future requests and does not change earlier
   decisions, so it does not always reach the best possible total.
-- Only one building was tested in this comparison.
+- Only one building was tested in the comparison with the nearest elevator.
+  The comparison with the paper uses three buildings.
 - The requests are random and were not taken from a real building.
-- We compared with one simple method only.
