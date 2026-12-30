@@ -1,0 +1,56 @@
+{
+  "trip_chances": {
+    "morning": {
+      "from_lobby": 0.7407,
+      "to_lobby": 0.0221,
+      "other": 0.2372
+    },
+    "evening": {
+      "from_lobby": 0.0275,
+      "to_lobby": 0.7437,
+      "other": 0.2289
+    },
+    "lunch": {
+      "from_lobby": 0.3491,
+      "to_lobby": 0.3337,
+      "other": 0.3171
+    },
+    "even": {
+      "from_lobby": 0.0899,
+      "to_lobby": 0.0811,
+      "other": 0.829
+    }
+  },
+  "rates": [
+    1,
+    3,
+    5,
+    7
+  ],
+  "busy_weights": {
+    "morning": [
+      0,
+      0,
+      0.5,
+      1
+    ],
+    "evening": [
+      0,
+      0.5,
+      1.5,
+      2
+    ],
+    "lunch": [
+      0,
+      0.5,
+      1,
+      1.5
+    ],
+    "even": [
+      0,
+      1,
+      2,
+      2
+    ]
+  }
+}
