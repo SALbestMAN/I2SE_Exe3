@@ -3,12 +3,18 @@
 import argparse
 import csv
 
-from .allocator import LocalAllocator, NearestAllocator
+from .allocator import ClosestCarAllocator, LocalAllocator, NearestAllocator
 from .esp32_allocator import Esp32Allocator
 from .models import Building, Request
 from .simulator import Simulator
+from .standby import PatternStandby, SpreadStandby
 
-METHODS = {"ours": LocalAllocator, "nearest": NearestAllocator}
+METHODS = {
+    "ours": LocalAllocator,
+    "nearest": NearestAllocator,
+    "closest-car": ClosestCarAllocator,
+}
+STANDBY = {"none": lambda: None, "paper": PatternStandby, "spread": SpreadStandby}
 
 
 def load_requests(path):
@@ -31,6 +37,9 @@ def main():
     parser.add_argument("requests", help="requests CSV file")
     parser.add_argument("output", help="results CSV file to create")
     parser.add_argument("--method", choices=[*METHODS, "esp32"], default="ours")
+    parser.add_argument(
+        "--standby", choices=STANDBY, default="none", help="where empty elevators wait"
+    )
     parser.add_argument("--address", help="address of the ESP32, such as 192.168.0.153")
     args = parser.parse_args()
 
@@ -43,13 +52,16 @@ def main():
         allocator = METHODS[args.method]()
 
     simulator = Simulator(
-        Building.from_file(args.building), load_requests(args.requests), allocator
+        Building.from_file(args.building),
+        load_requests(args.requests),
+        allocator,
+        STANDBY[args.standby](),
     )
     simulator.run()
     simulator.output.save(args.output)
 
     times = simulator.waiting_times.values()
-    print(f"Method:  {args.method}")
+    print(f"Method:  {args.method}, standby: {args.standby}")
     print(f"Total:   {sum(times):.1f} s")
     if times:
         print(f"Average: {sum(times) / len(times):.1f} s")
