@@ -1,6 +1,9 @@
 # Smart Elevator System (Ex3)
 
-## 1. The optimization problem
+A system that chooses the best elevator for each passenger request,
+in order to minimize the total waiting time.
+
+## Problem definition
 
 **Input:** a building with N floors, M elevators (each with its own
 speed, capacity and position), and requests that arrive over time.
@@ -21,26 +24,23 @@ Each request has a call time, a source floor and a destination floor.
 
 Arrival time is when the passenger reaches the destination floor.
 
-## 2. High-level design
+## Scope of work
 
-```mermaid
-flowchart LR
-    C[Config JSON] --> G[Request Generator]
-    C --> S[Simulator]
-    G -->|requests| S
-    S -->|request + elevator states| A{Allocator}
-    A -->|elevator ID| S
-    A -.- P[Runs on the PC]
-    A -.- E[Runs on the ESP32, over WiFi or BLE]
-    S --> O[Output file]
-    S --> U[GUI]
-```
+**In scope:**
 
-- **Config:** loads the building and elevator parameters.
-- **Request Generator:** creates the time-based request list.
-- **Simulator:** advances time, moves the elevators, and handles
-  passengers getting on and off.
-- **Allocator:** chooses an elevator for each request. It is separate
-  from the simulator, so it can run on the PC or on the ESP32.
-- **Output:** writes the results and computes the total waiting time.
-- **GUI:** shows the elevators and passengers during the simulation.
+- Simulation parameters in the JSON format agreed on by the class
+- Automatic generator of time-based requests
+- Elevator allocation method
+- Building simulator with a GUI
+- Output file with the allocations and elevator stops
+- Allocation method running on an ESP32, connected over WiFi or BLE
+- Tests and a short summary of the results
+
+**Out of scope:**
+
+- Controlling real elevators, motors or doors
+- Real sensors (their values are simulated)
+
+## Documents
+
+- [High-level design](docs/high-level-design.md)
