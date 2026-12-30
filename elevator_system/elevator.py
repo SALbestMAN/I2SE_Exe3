@@ -32,6 +32,9 @@ class Elevator:
         self.door_time_left = 0.0
         self.standby_floor = None  # where to wait when there is nothing to do
         self.empty_goal = None  # the floor it is going to without passengers
+        self.in_service = True  # False: it does not get new passengers
+        self.capacity = self._normal_capacity()
+        self.sensors = None  # optional, see sensors.py
 
         # Seed for random boarding times. None means: always use the average.
         self.seed = None
@@ -43,8 +46,11 @@ class Elevator:
         return src in self.floors and dst in self.floors
 
     def is_full(self):
-        by_weight = self.max_weight_kg // PASSENGER_WEIGHT_KG
-        return len(self.passengers) >= min(self.max_persons, by_weight)
+        return len(self.passengers) >= self.capacity
+
+    def _normal_capacity(self):
+        """How many average passengers may enter."""
+        return min(self.max_persons, int(self.max_weight_kg // PASSENGER_WEIGHT_KG))
 
     def is_idle(self):
         """True if it has nothing to do."""
@@ -58,7 +64,8 @@ class Elevator:
     def step(self, dt):
         """Advance by dt seconds.
 
-        Returns the events that happened: a list of ("PICKUP" or "DROPOFF", request).
+        Returns the events that happened: a list of (event, request).
+        The events are PICKUP and DROPOFF. With sensors also OVERLOAD and DOOR_BLOCKED.
         """
         if self.door_action is not None:
             return self._step_doors(dt)
@@ -183,16 +190,34 @@ class Elevator:
         if self.door_action == "exit":
             self.passengers.remove(self.door_request)
             events.append(("DROPOFF", self.door_request))
+            if self.sensors:
+                self.capacity = self._normal_capacity()  # there is place again
+        elif self.door_action == "board" and self._is_too_heavy_with(self.door_request):
+            self.capacity = len(self.passengers)  # the passenger steps back
+            events.append(("OVERLOAD", self.door_request))
         elif self.door_action == "board":
             self.waiting.remove(self.door_request)
             self.passengers.append(self.door_request)
             events.append(("PICKUP", self.door_request))
 
-        if self.door_action == "close":
+        if (
+            self.door_action == "close"
+            and self.sensors
+            and self.sensors.is_door_blocked()
+        ):
+            events.append(("DOOR_BLOCKED", None))
+            self._start_door_action("open", None, self.door_open_s)
+        elif self.door_action == "close":
             self.door_action = None
         else:
             self._next_door_action()
         return events
+
+    def _is_too_heavy_with(self, request):
+        """What the weight sensor shows when one more passenger steps in."""
+        if self.sensors is None:
+            return False
+        return self.sensors.weight_of([*self.passengers, request]) > self.max_weight_kg
 
     def _next_door_action(self):
         """First everybody gets off, then people get on, then the door closes."""
