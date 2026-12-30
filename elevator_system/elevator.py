@@ -109,4 +109,83 @@ class Elevator:
         braking_distance = self.speed**2 / (2 * self.acceleration)
         return self._distance_ahead(floor) >= braking_distance
 
-    #
+    # ---------- Moving ----------
+
+    def _move(self, dt):
+        distance = self._distance_ahead(self.target)
+        self.speed = min(
+            self.speed + self.acceleration * dt,  # speed up
+            self.max_speed,  # speed limit
+            math.sqrt(2 * self.acceleration * distance),
+        )  # brake in time
+        if self.speed * dt >= distance:  # arrived
+            self.position = self.target
+            self.speed = 0.0
+            self._start_door_action("open", None, self.door_open_s)
+        else:
+            self.position += self.direction * self.speed * dt
+
+    # ---------- Doors and passengers ----------
+
+    def _start_door_action(self, action, request, duration):
+        self.door_action = action
+        self.door_request = request
+        self.door_time_left = duration
+
+    def _boarding_duration(self, request, action):
+        """Seconds for one passenger to get on or off.
+
+        The random value depends only on the seed, the passenger and the action,
+        so a passenger is equally fast in every allocation method.
+        """
+        mean = self.boarding_time["mean"]
+        if self.seed is None:
+            return mean
+        rng = random.Random(f"{self.seed}-{request.request_id}-{action}")
+        return max(
+            self.boarding_time["min"], rng.gauss(mean, self.boarding_time["std"])
+        )
+
+    def _step_doors(self, dt):
+        self.door_time_left -= dt
+        if self.door_time_left > 1e-9:
+            return []
+
+        # The current action is finished
+        events = []
+        if self.door_action == "exit":
+            self.passengers.remove(self.door_request)
+            events.append(("DROPOFF", self.door_request))
+        elif self.door_action == "board":
+            self.waiting.remove(self.door_request)
+            self.passengers.append(self.door_request)
+            events.append(("PICKUP", self.door_request))
+
+        if self.door_action == "close":
+            self.door_action = None
+        else:
+            self._next_door_action()
+        return events
+
+    def _next_door_action(self):
+        """First everybody gets off, then people get on, then the door closes."""
+        for r in self.passengers:
+            if r.dst == self.position:
+                self._start_door_action("exit", r, self._boarding_duration(r, "exit"))
+                return
+        self._turn_if_needed()
+        if not self.is_full():
+            for r in self.waiting:
+                if r.src == self.position and r.direction() == self.direction:
+                    self._start_door_action(
+                        "board", r, self._boarding_duration(r, "board")
+                    )
+                    return
+        self._start_door_action("close", None, self.door_close_s)
+
+
+def read_floors(value):
+    """Floors can be a range {"min": 0, "max": 3} or a list [0, 2, 3]."""
+    if isinstance(value, dict):
+        return list(range(value["min"], value["max"] + 1))
+    return sorted(value)
