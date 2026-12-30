@@ -15,6 +15,8 @@ class Simulator:
         self.total_requests = len(requests)
         self.future = sorted(requests, key=lambda r: r.time_s)  # did not call yet
         self.waiting_times = {}  # request_id -> arrival time - call time
+        for elevator in building.elevators:
+            elevator.seed = building.seed  # turn on random boarding times
 
     def run(self):
         """Run until all the passengers have arrived."""
