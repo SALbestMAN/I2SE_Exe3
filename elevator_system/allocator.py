@@ -70,4 +70,5 @@ def copy_elevator(elevator):
     result = copy.copy(elevator)
     result.waiting = list(elevator.waiting)
     result.passengers = list(elevator.passengers)
+    result.seed = None  # the real boarding times are not known in advance
     return result
