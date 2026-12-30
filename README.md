@@ -1,4 +1,9 @@
-# Smart Elevator System (Ex3)
+<p align="right">
+  <img src="https://github.com/user-attachments/assets/ddbb6961-2f80-4a1b-a36d-208701f05dec" width="170"/>
+</p>
+
+
+# I2SE Exercise 3 - End-to-End design of a smart elevator system
 
 A system that chooses the best elevator for each passenger request,
 in order to minimize the total waiting time.
@@ -124,10 +129,14 @@ Train the AI model again (a few minutes):
 - [Results](docs/results.md)
 - [Comparison with a paper](docs/paper-comparison.md)
 
+
 ## Credits
 
 - The standby method is based on I-N. Tsai et al., _Optimization of Elevator
   Standby Scheduling Strategy in Smart Buildings_, 2025.
-- The images of the GUI were rendered with Blender.
 - The people are based on the MakeHuman base mesh (CC0).
-- AI (Claude) was used for help with the design, the code and the images.
+
+## Authors
+
+**Solution & Implementation:**
+**Salman Batheesh** & **Adi Kassem**
