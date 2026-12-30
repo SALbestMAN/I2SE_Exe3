@@ -7,10 +7,12 @@ in order to minimize the total waiting time.
 
 - Compared with choosing the nearest elevator, our method reduced the total
   waiting time by 28% to 45%, depending on the traffic. See [Results](docs/results.md).
+- An AI model that recognizes the traffic reduced it by another 4% to 8% in
+  rush hour. See [Sensors and AI](docs/sensors-and-ai.md).
 - We implemented the method of a research paper (2025) in our simulator and
   improved it. With the same passengers, our version had a lower waiting time
   in all four scenarios. See [Comparison with a paper](docs/paper-comparison.md).
-- The method gave the same answers on the PC and on a real ESP32
+- Our basic method gave the same answers on the PC and on a real ESP32
   (800 of 800 requests).
 
 ## Problem definition
@@ -41,6 +43,8 @@ Arrival time is when the passenger reaches the destination floor.
 - Simulation parameters in the JSON format agreed on by the class
 - Automatic generator of time-based requests
 - Elevator allocation method
+- AI model that adapts the allocation to the traffic
+- Simulated sensors and a control center that reacts to problems
 - Building simulator with a GUI
 - Output file with the allocations and elevator stops
 - Allocation method running on an ESP32, connected over WiFi
@@ -54,11 +58,11 @@ Arrival time is when the passenger reaches the destination floor.
 
 ## Smart elevator features
 
-| Feature                   | In this project                                                                                                                                                              |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Destination dispatch      | Yes. Every request includes the destination floor, and passengers with similar trips are usually grouped, because sharing a ride adds little time.                           |
-| Sensors and monitoring    | Partly, simulated: position, speed, number of passengers and door state. Vibrations and door obstructions are not included.                                                  |
-| AI and traffic algorithms | The system follows the recent calls and sends empty elevators to wait where new passengers are expected (`--standby spread`). It uses statistics and not a trained AI model. |
+| Feature                          | In this project                                                                                                                                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Destination dispatch             | Every request includes the destination floor, and passengers with similar trips are usually grouped, because sharing a ride adds little time.                                                        |
+| Sensors and real-time monitoring | Simulated sensors for speed, position, weight, vibration and door obstructions. A control center reads them and reacts (`--sensors`).                                                                |
+| AI and traffic algorithms        | A trained model recognizes the kind of traffic and the rush hour, and changes how elevators are chosen (`--method ai`). Empty elevators wait where new passengers are expected (`--standby spread`). |
 
 ## How to run
 
@@ -71,13 +75,16 @@ Create a request list:
 
 Run a simulation and save the results:
 
-    python3 -m elevator_system config/building.json data/requests.csv results/ours.csv --method ours
-    python3 -m elevator_system config/building.json data/requests.csv results/nearest.csv --method nearest
+    python3 -m elevator_system config/building.json data/requests.csv results/ours.csv
+    python3 -m elevator_system config/building.json data/requests.csv results/ai.csv --method ai --standby spread
 
 Options:
 
-- `--method`: `ours`, `nearest`, `closest-car` (the paper's baseline) or `esp32`
-- `--standby`: `none`, `paper` or `spread` (our version)
+- `--method`: `ours` (default), `ai`, `nearest`, `closest-car` (the paper's
+  baseline) or `esp32`
+- `--standby`: `none` (default), `paper` or `spread` (our version)
+- `--sensors FOLDER`: simulate the sensors and save their readings and alerts
+- `--worn ID`: an elevator with a mechanical problem, together with `--sensors`
 
 Open the GUI in the browser:
 
@@ -87,7 +94,12 @@ Run the tests and the comparisons:
 
     python3 -m unittest
     python3 -m examples.compare_methods
+    python3 -m examples.compare_ai
     python3 -m examples.compare_paper
+
+Train the AI model again (a few minutes):
+
+    python3 -m elevator_system.train_ai config/building.json
 
 ## ESP32
 
@@ -106,6 +118,7 @@ Run the tests and the comparisons:
 - [High-level design](docs/high-level-design.md)
 - [Low-level design](docs/low-level-design.md)
 - [Allocation method](docs/allocation-method.md)
+- [Sensors and AI](docs/sensors-and-ai.md)
 - [Simulation parameters](docs/simulation-parameters.md)
 - [Testing strategy](docs/testing-strategy.md)
 - [Results](docs/results.md)
