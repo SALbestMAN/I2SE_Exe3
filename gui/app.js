@@ -1,11 +1,11 @@
 // Shows a simulation that was calculated in Python (elevator_system/gui.py).
-let SRC;const $=i=>document.getElementById(i),I={},cvs=$('c'),g=cvs.getContext('2d',{alpha:false});
+let SRC;const $=i=>document.getElementById(i),I={},cvs=$('c'),screen2d=cvs.getContext('2d',{alpha:false});let g=screen2d;
 // ---- sizes, in "units" (one floor is 1.9 units high)
 const CW=2.1,FS=1.9*Math.cos(Math.PI*7/180),TILT=Math.sin(Math.PI*7/180),END=4.2,PX=170;
 const COL=['#ffb81f','#12dcd0','#ff3f86','#86e03f','#ff6a24','#4f9bff','#f0eee4','#bf72ff'];
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let N=12,E=3,mode='ours',speed=3,playing=!calm,t=0,run,folk=[],halfW,shaftX,signs=[[],[]],bands=[],top0=0,at=0;
-const cam={x:0,y:14,s:20},DPR=()=>Math.min(devicePixelRatio||1,2);let VW=1,VH=1;
+const cam={x:0,y:14,s:20},DPR=()=>Math.min(devicePixelRatio||1,quality);let quality=2,VW=1,VH=1;
 const X=x=>VW/2+(x-cam.x)*cam.s,Y=y=>VH/2-(y-cam.y)*cam.s;          // units -> screen pixels
 // smaller copies of every image, so that it stays clean when it is drawn small
 const LV=new Map();function level(im,px){let l=LV.get(im);if(!l){l=[im];LV.set(im,l)}let n=0;while(l[n].width>px*2.1&&n<5){if(!l[n+1]){const c=document.createElement('canvas');c.width=Math.max(1,l[n].width>>1);c.height=Math.max(1,l[n].height>>1);const q=c.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(l[n],0,0,c.width,c.height);l.push(c)}n++}return l[n]}
@@ -56,27 +56,37 @@ function ceiling(im,right,f,x0){const l=level(im,END*cam.s*DPR()),k=l.height/1.9
 // ---- one frame
 const carAt=(i,t)=>{const fr=run.frames[i],q=clamp(t/.2,0,fr.length-1),a=fr[Math.floor(q)],b=fr[Math.min(Math.floor(q)+1,fr.length-1)];return a[0]+(b[0]-a[0])*(q%1)};
 const doorAt=(i,t)=>{const fr=run.frames[i],q=n=>fr[clamp(Math.round(n/.2),0,fr.length-1)][2];return q(t)?1:0};let doors=[],lampGlow=[];
+// Parts that do not move are painted once and kept as a picture, until the camera or the building changes
+const layers={};let walked=0;
+function layer(name,paint,moment=0){
+ const key=[cam.x,cam.y,cam.s,N,E,cvs.width,cvs.height,moment].join(),l=layers[name]??={c:document.createElement('canvas')};
+ if(l.key!==key){
+  l.key=key;g=l.c.getContext('2d');
+  if(l.c.width!==cvs.width||l.c.height!==cvs.height){l.c.width=cvs.width;l.c.height=cvs.height}
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cvs.width,cvs.height);
+  g.setTransform(DPR(),0,0,DPR(),0,0);g.imageSmoothingQuality='high';paint();g=screen2d}
+ g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(l.c,0,0);g.restore()}
 function draw(dt){
- g.setTransform(DPR(),0,0,DPR(),0,0);g.fillStyle=SRC.sky;g.fillRect(0,0,VW,VH);g.imageSmoothingQuality='high';
- put(I.city,-62,80,124,100);holograms();
+ g.setTransform(DPR(),0,0,DPR(),0,0);g.imageSmoothingQuality='high';
  const f0=Math.max(0,Math.floor((cam.y-VH/2/cam.s)/FS)-1),f1=Math.min(N-1,Math.ceil((cam.y+VH/2/cam.s)/FS)),x0=-E*CW/2;
  // 1. shafts and elevators
- for(let f=f0;f<=f1;f++)for(let i=0;i<E;i++)put(I.A,x0+i*CW,f*FS+1.55,CW,1.9);
+ layer('back',()=>{g.fillStyle=SRC.sky;g.fillRect(0,0,VW,VH);put(I.city,-62,80,124,100);for(let f=f0;f<=f1;f++)for(let i=0;i<E;i++)put(I.A,x0+i*CW,f*FS+1.55,CW,1.9)});holograms();
  const inside=[],outside=[];for(const p of folk){const w=where(p,t);if(!w)continue;w.p=p;(w.d>1.72?inside:outside).push(w)}
  const cb=level(I.cabins,8*CW*cam.s*DPR()),stop={};for(let i=0;i<E;i++){const pos=carAt(i,t),v=pos-carAt(i,t-dt*speed),n=playing?clamp(Math.ceil(Math.abs(v)*FS*cam.s/3),1,6):1; // motion blur when it moves fast
   for(let k=0;k<n;k++){g.globalAlpha=1/(k+1);g.drawImage(cb,i*cb.width/8,0,cb.width/8,cb.height,X(x0+i*CW),Y((pos-v*k/n)*FS+1.95),CW*cam.s,2.15*cam.s)}g.globalAlpha=.42;g.globalCompositeOperation='multiply';g.fillStyle=COL[i];const cx=X(x0+i*CW+.19),cy=Y(pos*FS+2.04),cw=1.72*cam.s,ch=1.72*cam.s;g.fillRect(cx,cy,cw,ch);g.globalAlpha=1;g.globalCompositeOperation='source-over';
   const o=doorAt(i,t);doors[i]=(doors[i]||0)+(o-(doors[i]||0))*Math.min(1,dt*(4+speed*2));if(o)stop[Math.round(pos)]=COL[i];
   for(const w of inside.filter(w=>w.p.car===i).sort((a,b)=>b.d-a.d)){const y=(w.car?pos:Math.round(pos))*FS+.09+w.d*TILT;person(w.p.look,w.v,w.step,w.flip,w.x,y,1);tag(w.p.dst,COL[i],w.x,y+.62,.17)}}
  // 2. floors, glass and rooms
- for(let f=f0;f<=f1;f++){for(let i=0;i<E;i++)put(I.B,x0+i*CW,f*FS+1.55,CW,1.9);const a=I['end'+f*3%5],b=I['end'+(f*2+3)%5];put(a,x0-END,f*FS+1.55,END,1.9);g.save();g.translate(X(-x0+END),0);g.scale(-1,1);g.drawImage(level(b,END*cam.s*DPR()),0,Y(f*FS+1.55),END*cam.s+.6,1.9*cam.s+.6);g.restore()}
- for(let f=f0-1;f<=f1;f++)if(f>=0&&f<N-1)for(const s of[0,1])ceiling(I['end'+(s?(f*2+3)%5:f*3%5)],s,f,x0);
+ layer('rooms',()=>{for(let f=f0;f<=f1;f++){for(let i=0;i<E;i++)put(I.B,x0+i*CW,f*FS+1.55,CW,1.9);const a=I['end'+f*3%5],b=I['end'+(f*2+3)%5];put(a,x0-END,f*FS+1.55,END,1.9);g.save();g.translate(X(-x0+END),0);g.scale(-1,1);g.drawImage(level(b,END*cam.s*DPR()),0,Y(f*FS+1.55),END*cam.s+.6,1.9*cam.s+.6);g.restore()}
+ for(let f=f0-1;f<=f1;f++)if(f>=0&&f<N-1)for(const s of[0,1])ceiling(I['end'+(s?(f*2+3)%5:f*3%5)],s,f,x0)});
  for(let i=0;i<E;i++){const c=Math.round(carAt(i,t));for(let f=f0;f<=f1;f++){const o=f===c?doors[i]*.9:0,x=x0+(i+.5)*CW,w=.86*(1-o),y=f*FS+1.6*.9925+1.7*TILT;put(I.door,x-.87,y,w,1.6);put(I.door,x+.87-w,y,w,1.6)}}
  // every elevator glows in its own colour
  g.globalCompositeOperation='lighter';for(let i=0;i<E;i++){const c=X(x0+(i+.5)*CW),y=Y(carAt(i,t)*FS+1.15),q=g.createRadialGradient(c,y,0,c,y,1.75*cam.s);q.addColorStop(0,COL[i]+'48');q.addColorStop(.45,COL[i]+'22');q.addColorStop(1,COL[i]+'00');g.fillStyle=q;g.fillRect(c-1.75*cam.s,y-1.75*cam.s,3.5*cam.s,3.5*cam.s)}g.globalCompositeOperation='source-over';
  // 3. people on the walkway
  for(const w of outside.sort((a,b)=>b.d-a.d)){const y=w.p[t<w.p.drop-1?'src':'dst']*FS+w.d*TILT;g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(X(w.x),Y(y),.26*cam.s,.05*cam.s,0,0,7);g.fill();person(w.p.look,w.v,w.step,w.flip,w.x,y,1);if(t<w.p.drop+1.2)tag(w.p.dst,COL[w.p.car],w.x,y+1.42,.17)}
  // 4. railings, edge walls, floor numbers
- for(let f=f0;f<=f1;f++){for(let i=0;i<E;i++)put(I.C,x0+i*CW,f*FS+1.55,CW,1.9);const a=I['endc'+f*3%5],b=I['endc'+(f*2+3)%5];put(a,x0-END,f*FS+1.55,END,1.9);g.save();g.translate(X(-x0+END),0);g.scale(-1,1);g.drawImage(level(b,END*cam.s*DPR()),0,Y(f*FS+1.55),END*cam.s+.6,1.9*cam.s+.6);g.restore();
+ layer('front',()=>{for(let f=f0;f<=f1;f++){for(let i=0;i<E;i++)put(I.C,x0+i*CW,f*FS+1.55,CW,1.9);const a=I['endc'+f*3%5],b=I['endc'+(f*2+3)%5];put(a,x0-END,f*FS+1.55,END,1.9);g.save();g.translate(X(-x0+END),0);g.scale(-1,1);g.drawImage(level(b,END*cam.s*DPR()),0,Y(f*FS+1.55),END*cam.s+.6,1.9*cam.s+.6);g.restore();}});
+ for(let f=f0;f<=f1;f++){
   const l=lampGlow[f]=(lampGlow[f]||0)+((stop[f]?1:0)-(lampGlow[f]||0))*Math.min(1,dt*8),q=cam.s;if(q>9){g.fillStyle='#0a0818';g.fillRect(X(x0-.62),Y(f*FS+.02),.5*q,.25*q);g.fillStyle=l>.15?(stop[f]||'#fff'):'#8fe6ff';g.font='700 '+.24*q+'px "DIN Alternate","Avenir Next",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(f,X(x0-.37),Y(f*FS-.11))}}
  // city light on the building: blue from the left, pink from the right, darker low down
  {const a=X(-halfW),b=X(halfW),u=Y(N*FS),d=Y(-.35),q=g.createLinearGradient(a,0,b,0);q.addColorStop(0,'#c3c6ff');q.addColorStop(.25,'#f1ecff');q.addColorStop(.7,'#fff0f6');q.addColorStop(1,'#ffb4d6');g.globalCompositeOperation='multiply';g.fillStyle=q;g.fillRect(a,u,b-a,d-u);const v=g.createLinearGradient(0,Y(5),0,d);v.addColorStop(0,'#ffffff');v.addColorStop(1,'#cfc6e0');g.fillStyle=v;g.fillRect(a,Y(Math.min(5,N*FS)),b-a,d-Y(Math.min(5,N*FS)));g.globalCompositeOperation='source-over';
@@ -85,7 +95,7 @@ function draw(dt){
  top0+=(N*FS-top0)*Math.min(1,dt*7);const r=I['roof'+E],rw=E*CW+8.4+1.2;put(r,-rw/2,top0+7.4,rw,7.75);
  for(const b of bands){const im=I['band'+b.i],h=.62,w=Math.min(2.9,h*im.width/im.height),x=(b.s?1:-1)*(E*CW/2+1.62);put(im,x-w/2,b.f*FS+1.72,w,w*im.height/im.width)}
  for(const s of[0,1])for(const q of signs[s]){const k=Math.min(1,dt*7);q.cy+=(q.y-q.cy)*k;q.ch+=(q.h-q.ch)*k;q.a+=(1-q.a)*k;const m=.22,im=I['sign'+q.i],x=(s?1:-1)*(halfW+.12);g.globalAlpha=q.a;put(im,x-q.w/2*(1+m),q.cy+q.ch*.0+q.w*m/2,q.w*(1+m),q.ch+q.w*m)}g.globalAlpha=1;
- street(playing?dt:0);rain()}
+ walked+=playing?dt:0;layer('street',()=>{street(walked);walked=0},Math.floor(at*24));rain();drawProblems()}
 // ---- controls
 function stats(){let n=0,s=0;for(const p of folk)if(t>=p.drop){n++;s+=p.drop-p.call}const q=Math.floor(t);$('clock').textContent=String(Math.floor(q/60)).padStart(2,'0')+':'+String(q%60).padStart(2,'0');$('arr').textContent=n+' / '+folk.length;$('avg').textContent=(n?(s/n).toFixed(1):'0')+' s'}
 function ui(){$('play').textContent=playing?'Pause':'Play';$('fo').value=want.N;$('eo').value=want.E;$('f-').disabled=want.N<=2;$('f+').disabled=want.N>=40;$('e-').disabled=want.E<=1;$('e+').disabled=want.E>=8;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===speed));document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))}
@@ -93,7 +103,7 @@ function ui(){$('play').textContent=playing?'Pause':'Play';$('fo').value=want.N;
 // N and E are what is on the screen. want is what the user asked for, until the answer arrives
 let asked=0;const want={N:12,E:3};async function start(first){
  const me=++asked,url=first?'run?method='+mode:`run?floors=${want.N}&elevators=${want.E}&method=${mode}`;$('wait').textContent='Python is running the simulation…';$('wait').hidden=false;ui();
- try{const answer=await fetch(url);if(!answer.ok)throw Error(answer.status);const data=await answer.json();if(me!==asked)return;
+ try{const answer=await fetch(url+options());if(!answer.ok)throw Error(answer.status);const data=await answer.json();if(me!==asked)return;
   run=data;N=want.N=data.floors;E=want.E=data.elevators;halfW=E*CW/2+END;shaftX=i=>-E*CW/2+(i+.5)*CW;t=0;doors=[];plan();layoutSigns();fit();ui();$('wait').hidden=true}
  catch(e){if(me===asked){$('wait').hidden=false;$('wait').textContent='No answer from Python. Is the program still running in the Terminal?'}}}
 function clampCam(){cam.s=clamp(cam.s,Math.max(VW/124,VH/106),170);const w=VW/2/cam.s,h=VH/2/cam.s;cam.x=clamp(cam.x,-62+w,62-w);cam.y=clamp(cam.y,-20+h,86-h)}
@@ -106,7 +116,13 @@ cvs.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001
 cvs.onpointerdown=e=>{pt.set(e.pointerId,[e.clientX,e.clientY]);cvs.setPointerCapture(e.pointerId);pinch=0};cvs.onpointerup=cvs.onpointercancel=e=>{pt.delete(e.pointerId);pinch=0};
 cvs.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;if(pt.size===1){cam.x-=(e.clientX-o[0])/cam.s;cam.y+=(e.clientY-o[1])/cam.s;clampCam()}pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d}};
 cvs.ondblclick=fit;addEventListener('resize',()=>{size();if(run)fit()});
-let last=0;function loop(now){const dt=clamp((now-last)/1000,0,.1);last=now;if(playing){at+=dt;t=Math.min(run.end+12,t+dt*speed)}draw(dt);stats();requestAnimationFrame(loop)}
+// Slow computer: draw with fewer pixels, so that the movement stays smooth
+let slow=0,frame=0;
+function watchSpeed(ms){
+ if(ms>250)return;
+ frame+=(ms-frame)*.05;slow=frame>24?slow+1:0;
+ if(slow>60&&quality>1){quality=Math.max(1,Math.min(quality,devicePixelRatio||1)-.25);slow=0;frame=16;size()}}
+let last=0;function loop(now){const dt=clamp((now-last)/1000,0,.1);if(last)watchSpeed(now-last);last=now;if(playing){at+=dt;t=Math.min(run.end+12,t+dt*speed)}draw(dt);stats();showPanels();requestAnimationFrame(loop)}
 async function main(){
  SRC=await(await fetch('images.json')).json();
  await Promise.all(Object.entries(SRC.files).map(([k,v])=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{I[k]=i;ok()};i.onerror=()=>no(Error(v));i.src=v})));
