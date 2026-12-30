@@ -4,6 +4,7 @@ import argparse
 import csv
 
 from .allocator import LocalAllocator, NearestAllocator
+from .esp32_allocator import Esp32Allocator
 from .models import Building, Request
 from .simulator import Simulator
 
@@ -29,13 +30,20 @@ def main():
     parser.add_argument("building", help="building JSON file")
     parser.add_argument("requests", help="requests CSV file")
     parser.add_argument("output", help="results CSV file to create")
-    parser.add_argument("--method", choices=METHODS, default="ours")
+    parser.add_argument("--method", choices=[*METHODS, "esp32"], default="ours")
+    parser.add_argument("--address", help="address of the ESP32, such as 192.168.0.153")
     args = parser.parse_args()
 
+    if args.method == "esp32":
+        if not args.address:
+            parser.error("--method esp32 also needs --address")
+        allocator = Esp32Allocator(args.address)
+        allocator.connect()
+    else:
+        allocator = METHODS[args.method]()
+
     simulator = Simulator(
-        Building.from_file(args.building),
-        load_requests(args.requests),
-        METHODS[args.method](),
+        Building.from_file(args.building), load_requests(args.requests), allocator
     )
     simulator.run()
     simulator.output.save(args.output)
