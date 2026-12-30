@@ -1,19 +1,76 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Smart Elevator</title>
-<link rel="stylesheet" href="style.css">
-<link rel="icon" href="images/umb.webp">
-</head>
-<body>
-<canvas id="c" role="img" aria-label="A building at night with moving elevators and passengers"></canvas><div id="shade"></div>
-<div id="stats"><div id="clock">00:00</div><dl><dt>Arrived</dt><dd id="arr">0</dd><dt>Average time</dt><dd id="avg">0 s</dd></dl></div>
-<div id="size" class="panel"><label>Floors</label><button id="f-" aria-label="Fewer floors">−</button><output id="fo"></output><button id="f+" aria-label="More floors">+</button><label>Elevators</label><button id="e-" aria-label="Fewer elevators">−</button><output id="eo"></output><button id="e+" aria-label="More elevators">+</button></div>
-<div id="bar" class="panel"><button id="play">Pause</button><button id="again">Restart</button><span class="sep"></span><button data-s="1">1x</button><button data-s="3">3x</button><button data-s="10">10x</button><span class="sep"></span><button data-m="ours">Ours</button><button data-m="nearest">Nearest</button></div>
-<div id="wait" aria-live="polite" hidden>Python is running the simulation…</div>
-<div id="msg">Loading the city…</div>
-<script src="app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Smart Elevator</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="images/umb.webp" />
+  </head>
+  <body>
+    <canvas
+      id="c"
+      role="img"
+      aria-label="A building at night with moving elevators and passengers"
+    ></canvas>
+    <div id="shade"></div>
+    <div id="stats">
+      <div id="clock">00:00</div>
+      <dl>
+        <dt>Arrived</dt>
+        <dd id="arr">0</dd>
+        <dt>Average time</dt>
+        <dd id="avg">0 s</dd>
+      </dl>
+    </div>
+    <div id="size" class="panel">
+      <label>Floors</label><button id="f-" aria-label="Fewer floors">−</button
+      ><output id="fo"></output
+      ><button id="f+" aria-label="More floors">+</button
+      ><label>Elevators</label
+      ><button id="e-" aria-label="Fewer elevators">−</button
+      ><output id="eo"></output
+      ><button id="e+" aria-label="More elevators">+</button>
+    </div>
+    <div id="bar" class="panel">
+      <button id="play">Pause</button><button id="again">Restart</button
+      ><span class="sep"></span><button data-s="1">1x</button
+      ><button data-s="3">3x</button><button data-s="10">10x</button
+      ><span class="sep"></span><button data-m="ours">Ours</button
+      ><button data-m="nearest">Nearest</button><button data-m="ai">AI</button
+      ><span class="sep"></span
+      ><button id="sensors" aria-pressed="false">Sensors</button>
+    </div>
+    <div id="side">
+      <section id="ai" hidden>
+        <h2>AI: traffic now</h2>
+        <p><b id="pattern">-</b><span id="chance"></span></p>
+        <p>Price of a busy elevator <b id="price">0</b></p>
+      </section>
+      <section id="sense" hidden>
+        <h2>Sensors</h2>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Speed</th>
+              <th>Load</th>
+              <th>Vibration</th>
+              <th>State</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <h2>Alerts</h2>
+        <ol id="alerts"></ol>
+      </section>
+    </div>
+    <div id="wait" aria-live="polite" hidden>
+      Python is running the simulation…
+    </div>
+    <div id="msg">Loading the city…</div>
+    <script src="panels.js"></script>
+    <script src="app.js"></script>
+  </body>
 </html>
