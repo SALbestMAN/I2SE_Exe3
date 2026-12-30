@@ -30,6 +30,8 @@ Elevator readElevator(JsonObject data) {
   e.direction = data["direction"];
   e.hasTarget = !data["target"].isNull();
   e.target = data["target"] | 0;
+  e.emptyGoal = data["empty_goal"] | 0;
+  for (int floor : data["floors"].as<JsonArray>()) e.floors.push_back(floor);
   e.doorAction = (DoorAction)data["door_action"].as<int>();
   e.doorPassenger = data["door_passenger"];
   e.doorTimeLeft = data["door_time_left"];
@@ -39,8 +41,7 @@ Elevator readElevator(JsonObject data) {
 }
 
 void handleRoot() {
-  server.send(200, "text/plain", "Hello from the ESP32");
-}
+  server.send(200, "text/plain", "Hello from the ESP32, version 2");}
 
 // Get: {"request_id": "P1", "src": 0, "dst": 5, "elevators": [...]}
 // Answer: {"request_id": "P1", "elevator_id": "A"}
