@@ -6,10 +6,11 @@ from .output import OutputWriter
 class Simulator:
     DT = 0.1  # seconds in each step
 
-    def __init__(self, building, requests, allocator, standby=None):
+    def __init__(self, building, requests, allocator, standby=None, control=None):
         self.building = building
         self.allocator = allocator
         self.standby = standby  # optional: where empty elevators should wait
+        self.control = control  # optional: the control center of the sensors
         self.output = OutputWriter()
         self.time_s = 0.0
         self.steps = 0
@@ -37,11 +38,26 @@ class Simulator:
             self._assign(self.future.pop(0))
 
         if self.standby:
-            self.standby.update(self.time_s, self.building.elevators)
+            self.standby.update(
+                self.time_s, [e for e in self.building.elevators if e.in_service]
+            )
 
         # 2. Move all the elevators
         for elevator in self.building.elevators:
             for event, request in elevator.step(self.DT):
+                if event == "OVERLOAD":
+                    self.control.report(
+                        self.time_s,
+                        elevator.id,
+                        event,
+                        f"{request.request_id} waits for the next ride",
+                    )
+                    continue
+                if event == "DOOR_BLOCKED":
+                    self.control.report(
+                        self.time_s, elevator.id, event, "the door opens again"
+                    )
+                    continue
                 self.output.record(
                     event, self.time_s, request, elevator.id, elevator.position
                 )
@@ -49,6 +65,10 @@ class Simulator:
                     self.waiting_times[request.request_id] = (
                         self.time_s - request.time_s
                     )
+
+        # 3. Read the sensors
+        if self.control:
+            self.control.update(self.time_s)
 
     def _assign(self, request):
         if self.standby:
