@@ -6,6 +6,7 @@ import csv
 from .allocator import ClosestCarAllocator, LocalAllocator, NearestAllocator
 from .esp32_allocator import Esp32Allocator
 from .models import Building, Request
+from .sensors import ControlCenter
 from .simulator import Simulator
 from .standby import PatternStandby, SpreadStandby
 
@@ -41,8 +42,19 @@ def main():
         "--standby", choices=STANDBY, default="none", help="where empty elevators wait"
     )
     parser.add_argument("--address", help="address of the ESP32, such as 192.168.0.153")
+    parser.add_argument(
+        "--sensors",
+        metavar="FOLDER",
+        help="simulate the sensors and save their readings in this folder",
+    )
+    parser.add_argument(
+        "--worn", metavar="ID", help="an elevator with a mechanical problem"
+    )
     args = parser.parse_args()
+    if args.worn and not args.sensors:
+        parser.error("--worn also needs --sensors")
 
+    building = Building.from_file(args.building)
     if args.method == "esp32":
         if not args.address:
             parser.error("--method esp32 also needs --address")
@@ -51,11 +63,15 @@ def main():
     else:
         allocator = METHODS[args.method]()
 
+    if args.worn and args.worn not in [e.id for e in building.elevators]:
+        parser.error(f"there is no elevator {args.worn}")
+    control = ControlCenter(building, args.worn) if args.sensors else None
     simulator = Simulator(
-        Building.from_file(args.building),
+        building,
         load_requests(args.requests),
         allocator,
         STANDBY[args.standby](),
+        control,
     )
     simulator.run()
     simulator.output.save(args.output)
@@ -66,6 +82,11 @@ def main():
     if times:
         print(f"Average: {sum(times) / len(times):.1f} s")
         print(f"Longest: {max(times):.1f} s")
+    if control:
+        control.save(args.sensors)
+        print(
+            f"Sensors: {len(control.readings)} readings, {len(control.alerts)} alerts"
+        )
 
 
 if __name__ == "__main__":
