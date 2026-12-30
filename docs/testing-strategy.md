@@ -11,13 +11,15 @@
 
 ### 1. Unit tests
 
-Each class is tested alone, on a small building.
+Each part is tested alone, on a small building.
 
-| File                | What is checked                                                  |
-| ------------------- | ---------------------------------------------------------------- |
-| `test_elevator.py`  | Stops on the way, changing direction, capacity, speed limit      |
-| `test_generator.py` | Valid requests, order by time, same seed gives same list, CSV    |
-| `test_allocator.py` | The right elevator is chosen, the real elevators are not changed |
+| File                      | What is checked                                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `test_elevator.py`        | Stops on the way, changing direction, capacity, speed limit                                          |
+| `test_generator.py`       | Valid requests, order by time, same seed gives same list, CSV                                        |
+| `test_allocator.py`       | The right elevator is chosen, the real elevators are not changed                                     |
+| `test_standby.py`         | Empty elevators go to the busy floor, our version spreads them, a new passenger interrupts them      |
+| `test_esp32_allocator.py` | The messages to the ESP32, and a clear error when it does not answer. A local server plays the ESP32 |
 
 ### 2. System tests
 
@@ -26,16 +28,23 @@ The whole simulation runs from the requests to the output.
 | File                | What is checked                                                                                                         |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `test_simulator.py` | Every passenger has ASSIGN, PICKUP and DROPOFF in this order, the total matches the output, the results can be repeated |
+| `test_standby.py`   | Everybody arrives also when empty elevators move                                                                        |
 
 ### 3. Comparison tests
 
-Both methods get exactly the same requests, in four traffic patterns:
-morning, evening, lunch and even. Our total waiting time must be lower.
+All the methods get exactly the same requests, in four traffic patterns:
+morning, evening, lunch and even.
+
+- `examples/compare_methods.py`: our method against the nearest elevator.
+  Our total waiting time must be lower.
+- `examples/compare_paper.py`: our method against the method of a paper.
+  See [Comparison with a paper](paper-comparison.md).
 
 ### 4. ESP32 tests
 
-The same requests are sent to the ESP32 and to `LocalAllocator`, and the
-chosen elevators are compared.
+`examples/compare_esp32.py` sends 800 requests to a real ESP32 and to
+`LocalAllocator`, with and without standby, and compares the chosen
+elevators. All 800 answers were the same.
 
 ### 5. GUI check (manual)
 
@@ -49,6 +58,7 @@ chosen elevators are compared.
 - More passengers than the capacity
 - An elevator that does not serve every floor
 - A request that no elevator can serve
+- A new passenger behind an elevator that is moving without passengers
 
 ## How to run
 
