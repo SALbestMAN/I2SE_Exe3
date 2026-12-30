@@ -6,9 +6,10 @@ from .output import OutputWriter
 class Simulator:
     DT = 0.1  # seconds in each step
 
-    def __init__(self, building, requests, allocator):
+    def __init__(self, building, requests, allocator, standby=None):
         self.building = building
         self.allocator = allocator
+        self.standby = standby  # optional: where empty elevators should wait
         self.output = OutputWriter()
         self.time_s = 0.0
         self.steps = 0
@@ -35,6 +36,9 @@ class Simulator:
         while self.future and self.future[0].time_s <= self.time_s:
             self._assign(self.future.pop(0))
 
+        if self.standby:
+            self.standby.update(self.time_s, self.building.elevators)
+
         # 2. Move all the elevators
         for elevator in self.building.elevators:
             for event, request in elevator.step(self.DT):
@@ -47,6 +51,8 @@ class Simulator:
                     )
 
     def _assign(self, request):
+        if self.standby:
+            self.standby.record(request)
         elevator_id = self.allocator.choose(request, self.building.elevators)
         self.building.get_elevator(elevator_id).add_request(request)
         self.output.record("ASSIGN", request.time_s, request, elevator_id, request.src)
