@@ -19,12 +19,14 @@ class Elevator {
   int capacity;
   double doorOpenS, doorCloseS, boardingS;
   double maxSpeed, acceleration;
+  std::vector<int> floors;
 
   // State
   double position, speed;
   int direction;
   bool hasTarget;
   int target;
+  int emptyGoal;      // where it is going without passengers
   std::vector<Passenger> waiting, inside;
   DoorAction doorAction;
   int doorPassenger;
@@ -34,7 +36,10 @@ class Elevator {
   bool step(double dt) {
     if (doorAction != DOOR_NONE) return stepDoors(dt);
     chooseTarget();
-    if (!hasTarget) return false;
+    if (!hasTarget) {
+      stopEmptyElevator(dt);
+      return false;
+    }
     if (target == position) {
       startDoor(DOOR_OPEN, -1, doorOpenS);
       return stepDoors(dt);
@@ -92,16 +97,32 @@ class Elevator {
     target = best;
   }
 
+  // It was moving without passengers, and the new passenger is behind it:
+  // stop at the next possible floor. After that it can turn.
+  void stopEmptyElevator(double dt) {
+    if (speed == 0) return;
+    int best = emptyGoal;
+    for (int f : floors)
+      if (canStopAt(f) && distanceAhead(f) < distanceAhead(best)) best = f;
+    emptyGoal = best;
+    driveTo(emptyGoal, dt);
+  }
+
   void move(double dt) {
-    double distance = distanceAhead(target);
+    if (driveTo(target, dt)) startDoor(DOOR_OPEN, -1, doorOpenS);
+  }
+
+  // Move for dt seconds. Returns true if the elevator arrived.
+  bool driveTo(int floor, double dt) {
+    double distance = distanceAhead(floor);
     speed = fmin(fmin(speed + acceleration * dt, maxSpeed), sqrt(2 * acceleration * distance));
     if (speed * dt >= distance) {   // arrived
-      position = target;
+      position = floor;
       speed = 0;
-      startDoor(DOOR_OPEN, -1, doorOpenS);
-    } else {
-      position += direction * speed * dt;
+      return true;
     }
+    position += direction * speed * dt;
+    return false;
   }
 
   void startDoor(DoorAction action, int passenger, double duration) {
