@@ -43,9 +43,10 @@ def main():
         sys.exit("Write the address of the ESP32, such as 192.168.0.153")
     allocator = CompareAllocator(sys.argv[1])
     for pattern in PATTERNS:
-        building = Building.from_file("config/building.json")
-        requests = RequestGenerator(building, pattern).generate(100, 600)
-        Simulator(building, requests, allocator).run()
+        for standby, duration_s in ((None, 600), (SpreadStandby(), 3600)):
+            building = Building.from_file("config/building.json")
+            requests = RequestGenerator(building, pattern).generate(100, duration_s)
+            Simulator(building, requests, allocator, standby).run()
         print(f"{pattern}: done")
 
     times = allocator.times_ms
