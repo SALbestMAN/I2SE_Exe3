@@ -45,3 +45,4 @@ Arrival time is when the passenger reaches the destination floor.
 
 - [High-level design](docs/high-level-design.md)
 - [Low-level design](docs/low-level-design.md)
+- [Allocation method](docs/allocation-method.md)
