@@ -53,14 +53,15 @@ class LocalAllocator(Allocator):
 
     def cost(self, request, elevator):
         """How many seconds this request adds to the total time."""
-        before = self._dry_run(elevator)
-        after = self._dry_run(elevator, request)
+        before, _ = self._dry_run(elevator)
+        after, _ = self._dry_run(elevator, request)
         return after - before
 
     def _dry_run(self, elevator, new_request=None):
         """Play the elevator's future on a copy, until everybody arrives.
 
-        Returns the sum of the times left for all of its passengers.
+        Returns the sum of the times left for all of its passengers, and
+        when the elevator will be free.
         """
         elevator = copy_elevator(elevator)
         if new_request is not None:
@@ -74,12 +75,14 @@ class LocalAllocator(Allocator):
             for kind, _ in events:
                 if kind == "DROPOFF":
                     total += time_s
-        return total
+        return total, time_s
 
 
 def find_options(request, elevators):
-    """The elevators that serve both floors of the request."""
-    options = [e for e in elevators if e.can_serve(request.src, request.dst)]
+    """The working elevators that serve both floors of the request."""
+    options = [
+        e for e in elevators if e.in_service and e.can_serve(request.src, request.dst)
+    ]
     if not options:
         raise ValueError(f"No elevator can serve request {request.request_id}")
     return options
@@ -90,5 +93,6 @@ def copy_elevator(elevator):
     result = copy.copy(elevator)
     result.waiting = list(elevator.waiting)
     result.passengers = list(elevator.passengers)
-    result.seed = None  # the real boarding times are not known in advance
+    result.sensors = None  # blocked doors are not known in advance
+    result.seed = None  # and neither are the real boarding times
     return result
