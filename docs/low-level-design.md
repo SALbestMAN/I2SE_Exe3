@@ -15,7 +15,7 @@ classDiagram
     Simulator --> Building
     Simulator --> Allocator
     Simulator --> OutputWriter
-    Simulator --> SimulatorView
+    GuiHandler ..> Simulator
     RequestGenerator --> Building
     RequestGenerator ..> Request
     Simulator ..> Request
@@ -23,41 +23,46 @@ classDiagram
 
 ## Classes
 
-### Request
+### Request (`models.py`)
 
 One passenger call.
 
 - Data: `request_id`, `time_s`, `src`, `dst`
-- `direction()`: returns up or down
+- `direction()`: returns 1 (up) or -1 (down)
 
-### Elevator
+### Elevator (`elevator.py`)
 
 One elevator and its current state.
 
-- Fixed data: `id`, `floors`, `max_persons`, `max_weight_kg`, speed,
-  acceleration, door times, boarding time
-- State: `position`, `direction`, `passengers`, `stops`
+- Fixed data: `id`, `floors`, `max_persons`, `max_weight_kg`,
+  `max_speed`, `acceleration`, door times, boarding time
+- State: `position`, `speed`, `direction`, `target`, `waiting`,
+  `passengers`, `door_action`
 - `can_serve(src, dst)`: does it stop at both floors?
 - `is_full()`: has it reached its capacity?
-- `add_request(request)`: adds the pickup and drop-off to its stops
-- `step(dt)`: advances the elevator by `dt` seconds
+- `is_idle()`: does it have nothing to do?
+- `add_request(request)`: adds a passenger to pick up
+- `step(dt)`: advances the elevator by `dt` seconds and returns the
+  pickups and drop-offs that happened
 
-### Building
+### Building (`models.py`)
 
 The floors and the elevators.
 
-- Data: `name`, `floors`, `lobby_floor`, `elevators`
+- Data: `seed`, `name`, `floors`, `lobby_floor`, `elevators`
 - `from_file(path)`: creates a building from the JSON file
 - `get_elevator(elevator_id)`: returns one elevator
+- `can_travel(src, dst)`: is there an elevator that serves both floors?
 
-### RequestGenerator
+### RequestGenerator (`generator.py`)
 
 Creates a random request list for a building.
 
+- Created with: `building`, `pattern` (morning, evening, lunch or even)
 - `generate(count, duration_s)`: returns requests ordered by time
 - `save(path, requests)`: writes the list to a CSV file
 
-### Allocator (abstract)
+### Allocator (`allocator.py`, abstract)
 
 - `choose(request, elevators)`: returns the ID of the chosen elevator
 
@@ -65,6 +70,8 @@ Creates a random request list for a building.
 
 Our allocation method, calculated on the PC.
 See [Allocation method](allocation-method.md).
+
+- `cost(request, elevator)`: how much the request adds to the total time
 
 ### NearestAllocator (extends Allocator)
 
@@ -76,24 +83,30 @@ Sends the request to the ESP32 and returns its answer.
 
 - `connect(address)`: opens the connection to the ESP32
 
-### Simulator
+### Simulator (`simulator.py`)
 
 Runs the simulation.
 
 - Created with: `building`, `requests`, `allocator`
-- `step(dt)`: handles new requests and moves all elevators
+- `step()`: handles new requests and moves all elevators by 0.1 seconds
 - `run()`: repeats `step` until all passengers have arrived
+- `is_finished()`: have all passengers arrived?
 - `total_waiting_time()`: sum of (arrival time - call time)
 
-### OutputWriter
+### OutputWriter (`output.py`)
 
 - `record(event, time_s, request, elevator_id, floor)`: saves one event:
-  assign, pickup or drop-off
+  ASSIGN, PICKUP or DROPOFF
 - `save(path)`: writes all events to a CSV file
 
-### SimulatorView
+### GUI (`gui.py` and the `gui` folder)
 
-- `draw(building, time_s)`: draws the current state
+- `run_simulation(floors, elevators, method)`: runs a simulation and
+  returns the elevators' positions and the passengers' times
+- `GuiHandler`: a small local web server. It sends the page to the
+  browser, and the results of `run_simulation` as JSON
+- `gui/app.js`: draws the results in the browser. It does not calculate
+  the simulation
 
 ## Design principles
 
@@ -101,3 +114,5 @@ Runs the simulation.
   `Allocator` class, so any allocator can be used without changing it.
 - **Single responsibility:** each class has one job. For example, the
   Simulator does not draw and does not write files.
+- **Separation of the GUI:** the Simulator does not know that the GUI
+  exists, so the GUI can be replaced without changing the Simulator.
