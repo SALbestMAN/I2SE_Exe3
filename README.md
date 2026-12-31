@@ -1,4 +1,4 @@
-# Smart Elevator System (Ex3)
+# I2SE Exercise 3 - End-to-End design of a smart elevator system
 
 A system that chooses the best elevator for each passenger request,
 in order to minimize the total waiting time.
