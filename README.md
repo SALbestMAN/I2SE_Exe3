@@ -3,7 +3,7 @@
 A system that chooses the best elevator for each passenger request,
 in order to minimize the total waiting time.
 
-![The building with 3 elevators in the 3D city](docs/images/city.jpg)
+<img src="docs/images/city.gif" width="100%" alt="The building with 3 elevators in the 3D city">
 
 **Main results**
 
