@@ -3,6 +3,8 @@
 A system that chooses the best elevator for each passenger request,
 in order to minimize the total waiting time.
 
+![The building with 3 elevators in the 3D city](docs/images/city.jpg)
+
 **Main results**
 
 - Compared with choosing the nearest elevator, our method reduced the total
@@ -121,6 +123,20 @@ The GUI shows the simulation in a 3D city:
 
 - **Sound:** on from the first click, with a button to turn it off
 
+### Pictures
+
+| Passengers in the lobby, with the AI | The city in the morning |
+| --- | --- |
+| ![Lobby](docs/images/lobby.jpg) | ![Morning](docs/images/morning.jpg) |
+
+| Sensors: elevator B is being repaired | Fire on floor 7 |
+| --- | --- |
+| ![Sensors](docs/images/sensors.jpg) | ![Fire](docs/images/fire.jpg) |
+
+| Tsunami | Monster |
+| --- | --- |
+| ![Tsunami](docs/images/tsunami.jpg) | ![Monster](docs/images/monster.jpg) |
+
 It works without the internet. On a slow computer it lowers the picture quality
 by itself.
 
@@ -144,8 +160,10 @@ Train the AI model again (a few minutes):
 3. Open `elevator_allocator.ino`, choose the board and upload.
 4. The Serial Monitor shows the address of the ESP32. Use it here:
 
+   ```
    python3 -m examples.compare_esp32 ADDRESS
    python3 -m elevator_system config/building.json data/requests.csv results/esp32.csv --method esp32 --address ADDRESS
+   ```
 
 ## Documents
 
