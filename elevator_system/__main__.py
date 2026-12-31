@@ -4,9 +4,10 @@ import argparse
 import csv
 
 from .allocator import ClosestCarAllocator, LocalAllocator, NearestAllocator
+from .emergency import EMERGENCIES
 from .esp32_allocator import Esp32Allocator
 from .models import Building, Request
-from .sensors import ControlCenter
+from .sensors import ControlCenter, RepairTeam
 from .simulator import Simulator
 from .standby import PatternStandby, SpreadStandby
 from .traffic_ai import AiAllocator
@@ -51,6 +52,13 @@ def main():
     parser.add_argument(
         "--worn", metavar="ID", help="an elevator with a mechanical problem"
     )
+    parser.add_argument(
+        "--repair", action="store_true", help="technicians repair a stopped elevator"
+    )
+    parser.add_argument("--emergency", choices=EMERGENCIES)
+    parser.add_argument(
+        "--at", type=float, default=120, help="when the emergency starts, in seconds"
+    )
     args = parser.parse_args()
     if args.worn and not args.sensors:
         parser.error("--worn also needs --sensors")
@@ -68,13 +76,18 @@ def main():
 
     if args.worn and args.worn not in [e.id for e in building.elevators]:
         parser.error(f"there is no elevator {args.worn}")
-    control = ControlCenter(building, args.worn) if args.sensors else None
+    team = RepairTeam(building.lobby_floor) if args.repair else None
+    control = ControlCenter(building, args.worn, team) if args.sensors else None
+    emergencies = []
+    if args.emergency:
+        emergencies.append(EMERGENCIES[args.emergency](building, args.at))
     simulator = Simulator(
         building,
         load_requests(args.requests),
         allocator,
         STANDBY[args.standby](),
         control,
+        emergencies,
     )
     simulator.run()
     simulator.output.save(args.output)
@@ -85,6 +98,9 @@ def main():
     if times:
         print(f"Average: {sum(times) / len(times):.1f} s")
         print(f"Longest: {max(times):.1f} s")
+    for e in emergencies:
+        print(f"Did not finish the trip: {len(e.evacuated)} passengers")
+        print(f"Elevators work again after {e.end_s - e.start_s:.1f} s")
     if control:
         control.save(args.sensors)
         print(
