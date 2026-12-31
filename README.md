@@ -1,9 +1,4 @@
-<p align="right">
-  <img src="https://github.com/user-attachments/assets/ddbb6961-2f80-4a1b-a36d-208701f05dec" width="170"/>
-</p>
-
-
-# I2SE Exercise 3 - End-to-End design of a smart elevator system
+# Smart Elevator System (Ex3)
 
 A system that chooses the best elevator for each passenger request,
 in order to minimize the total waiting time.
@@ -50,6 +45,8 @@ Arrival time is when the passenger reaches the destination floor.
 - Elevator allocation method
 - AI model that adapts the allocation to the traffic
 - Simulated sensors and a control center that reacts to problems
+- Emergency rules (earthquake, fire, tornado, tsunami, volcano, meteors) and repair of a
+  broken elevator
 - Building simulator with a GUI
 - Output file with the allocations and elevator stops
 - Allocation method running on an ESP32, connected over WiFi
@@ -90,10 +87,42 @@ Options:
 - `--standby`: `none` (default), `paper` or `spread` (our version)
 - `--sensors FOLDER`: simulate the sensors and save their readings and alerts
 - `--worn ID`: an elevator with a mechanical problem, together with `--sensors`
+- `--repair`: technicians repair an elevator that stopped, together with `--sensors`
+- `--emergency` with `earthquake`, `fire`, `tornado`, `tsunami`, `volcano`,
+  `meteors` or `monster`, and `--at SECONDS`
 
 Open the GUI in the browser:
 
     python3 -m elevator_system.gui
+
+The GUI shows the simulation in a 3D city:
+
+- **Clock:** a whole day of 24 hours. One second is one minute in the city, and
+  the traffic changes with the hour. Morning, Lunch, Evening and Night go to
+  this hour
+- **Method:** Ours, Nearest or AI (with `--standby spread`)
+- **Sensors:** live readings and alerts. **Break** gives an elevator a problem
+- **What happens now?** Earthquake, Fire, Breakdown, Tornado, Tsunami, Volcano,
+  Meteors and Monster start now. **Random** also starts some of them at random times.
+  See [Emergencies](docs/emergencies.md)
+- **Camera:** choose a view, or use the mouse, the arrow buttons or the keyboard.
+  **Elevator** and **Passenger** follow one of them. Press again for the next one
+- **Watch the disaster:** only during a disaster. **From the sky** follows it, and
+  **Citizen** follows a person on the street
+
+| Keys               | What they do            |
+| ------------------ | ----------------------- |
+| Arrows or W A S D  | Move                    |
+| Q and E            | Turn                    |
+| R and F            | Up and down             |
+| + and -, or wheel  | Closer and further away |
+| Space              | Pause                   |
+| Double click       | Fly to this place       |
+
+- **Sound:** on from the first click, with a button to turn it off
+
+It works without the internet. On a slow computer it lowers the picture quality
+by itself.
 
 Run the tests and the comparisons:
 
@@ -124,19 +153,17 @@ Train the AI model again (a few minutes):
 - [Low-level design](docs/low-level-design.md)
 - [Allocation method](docs/allocation-method.md)
 - [Sensors and AI](docs/sensors-and-ai.md)
+- [Emergencies](docs/emergencies.md)
 - [Simulation parameters](docs/simulation-parameters.md)
 - [Testing strategy](docs/testing-strategy.md)
 - [Results](docs/results.md)
 - [Comparison with a paper](docs/paper-comparison.md)
 
-
 ## Credits
 
 - The standby method is based on I-N. Tsai et al., _Optimization of Elevator
   Standby Scheduling Strategy in Smart Buildings_, 2025.
+- The 3D GUI uses three.js. The city was made with Blender, and the voices are
+  computer voices. All the sources are in [the GUI credits](gui/3d/CREDITS.md).
 - The people are based on the MakeHuman base mesh (CC0).
-
-## Authors
-
-**Solution & Implementation:**
-**Salman Batheesh** & **Adi Kassem**
+- AI (Claude) was used for help with the design, the code, the images and the sounds.
