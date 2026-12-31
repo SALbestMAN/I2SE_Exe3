@@ -5,22 +5,42 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Smart Elevator</title>
 <link rel="stylesheet" href="style.css">
-<link rel="icon" href="images/umb.webp">
+<link rel="icon" href="3d/icon.webp">
 </head>
 <body>
-<canvas id="c" role="img" aria-label="A building at night with moving elevators and passengers"></canvas><div id="shade"></div>
-<div id="stats"><div id="clock">00:00</div><dl><dt>Arrived</dt><dd id="arr">0</dd><dt>Average time</dt><dd id="avg">0 s</dd></dl></div>
-<div id="size" class="panel"><label>Floors</label><button id="f-" aria-label="Fewer floors">−</button><output id="fo"></output><button id="f+" aria-label="More floors">+</button><label>Elevators</label><button id="e-" aria-label="Fewer elevators">−</button><output id="eo"></output><button id="e+" aria-label="More elevators">+</button></div>
-<div id="bar" class="panel"><button id="play">Pause</button><button id="again">Restart</button><span class="sep"></span><button data-s="1">1x</button><button data-s="3">3x</button><button data-s="10">10x</button><span class="sep"></span><button data-m="ours">Ours</button><button data-m="nearest">Nearest</button><button data-m="ai">AI</button><span class="sep"></span><button id="sensors" aria-pressed="false">Sensors</button><span class="sep"></span><a href="3d/index.html">3D</a></div>
+<canvas id="c" role="img" aria-label="A 3D city with a tower, moving elevators and passengers"></canvas>
+<div id="stats"><div id="clock">00:00</div><dl><dt>Arrived</dt><dd id="arr">0</dd><dt>Average time</dt><dd id="avg">0 s</dd><dt id="leftName" hidden>Trips stopped</dt><dd id="left" hidden>0</dd></dl></div>
+<div id="right">
+  <div id="size" class="panel"><label>Floors</label><button id="f-" aria-label="Fewer floors">−</button><output id="fo"></output><button id="f+" aria-label="More floors">+</button><label>Elevators</label><button id="e-" aria-label="Fewer elevators">−</button><output id="eo"></output><button id="e+" aria-label="More elevators">+</button></div>
+  <div class="panel list" role="group" aria-label="Camera"><h2>Camera</h2><button data-v="front">Front</button><button data-v="street">Street</button><button data-v="close">Lobby</button><button data-v="side">Side</button><button data-v="sky">Sky</button><button data-v="ride">Elevator</button><button data-v="person">Passenger</button><button data-v="auto">Rotate</button></div>
+  <div id="pad" class="panel" role="group" aria-label="Move the camera"><button data-k="turnL" aria-label="Turn left" title="Turn left (Q)">↺</button><button data-k="ahead" aria-label="Forward" title="Forward (W or arrow)">▲</button><button data-k="turnR" aria-label="Turn right" title="Turn right (E)">↻</button><button data-k="in" aria-label="Closer" title="Closer (+)">+</button><button data-k="left" aria-label="Left" title="Left (A or arrow)">◀</button><button data-k="back" aria-label="Back" title="Back (S or arrow)">▼</button><button data-k="right" aria-label="Right" title="Right (D or arrow)">▶</button><button data-k="out" aria-label="Further away" title="Further away (−)">−</button><button data-k="up" title="Up (R)">Up</button><button data-k="down" title="Down (F)">Down</button></div>
+  <div class="panel list" id="watch" role="group" aria-label="Cameras of the disaster" hidden><h2>Watch the disaster</h2><button data-v="air">From the sky</button><button data-v="citizen">Citizen</button></div>
+  <div class="panel list" id="danger" role="group" aria-label="Start an event now"><h2>What happens now?</h2><button data-e="earthquake">Earthquake</button><button data-e="fire">Fire</button><button data-e="break">Breakdown</button><button data-e="tornado">Tornado</button><button data-e="tsunami">Tsunami</button><button data-e="volcano">Volcano</button><button data-e="meteors">Meteors</button><button data-e="monster">Monster</button><button id="surprise" aria-pressed="true">Random: on</button></div>
+  <button id="sound" class="panel" aria-pressed="true">Sound: on</button>
+</div>
+<div id="times" class="panel" role="group" aria-label="Go to this time of the day"><button data-p="7">Morning</button><button data-p="12">Lunch</button><button data-p="17.5">Evening</button><button data-p="21">Night</button></div>
+<div id="bar" class="panel"><button id="play">Pause</button><button id="again">Restart</button><span class="sep"></span><button data-s="1">1x</button><button data-s="3">3x</button><button data-s="10">10x</button><span class="sep"></span><button data-m="ours">Ours</button><button data-m="nearest">Nearest</button><button data-m="ai">AI</button><span class="sep"></span><button id="sensors" aria-pressed="false">Sensors</button></div>
 <div id="side">
 <section id="ai" hidden><h2>AI: traffic now</h2><p><b id="pattern">-</b><span id="chance"></span></p><p>Price of a busy elevator <b id="price">0</b></p></section>
 <section id="sense" hidden><h2>Sensors</h2>
 <table><thead><tr><th></th><th>Speed</th><th>Load</th><th>Vibration</th><th>State</th><th></th></tr></thead><tbody id="rows"></tbody></table>
 <h2>Alerts</h2><ol id="alerts"></ol></section>
 </div>
+<div id="live" role="status" hidden><div><b id="liveName"></b><span id="liveText"></span></div><button id="show">Show me</button></div>
+<div id="who" hidden></div>
+<div id="phone" aria-live="polite"><div><small>緊急速報 Emergency alert</small><b id="alertJp"></b><p id="alertHow"></p><b id="alertEn"></b><p id="alertHowEn"></p></div></div>
 <div id="wait" aria-live="polite" hidden>Python is running the simulation…</div>
-<div id="msg">Loading the city…</div>
+<div id="msg">Building the city…</div>
+<script src="3d/three/three.min.js"></script>
+<script src="3d/people.js"></script>
+<script src="3d/sound.js"></script>
+<script src="3d/world.js"></script>
+<script src="3d/city.js"></script>
+<script src="3d/events.js"></script>
+<script src="3d/rescue.js"></script>
+<script src="3d/disasters.js"></script>
 <script src="panels.js"></script>
-<script src="app.js"></script>
+<script src="3d/app3d.js"></script>
+<script src="3d/camera.js"></script>
 </body>
 </html>
