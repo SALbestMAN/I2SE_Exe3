@@ -15,6 +15,7 @@ are also checked at the moment they matter.
 | Weight    | Too heavy with one more passenger  | This passenger waits for the next ride         |
 | Vibration | Average above 40                   | Half speed, call a technician                  |
 | Vibration | Average above 70                   | No new passengers until it is repaired         |
+| Vibration | 3 readings above 120, one by one   | It broke: no new passengers, without waiting   |
 | Speed     | More than 10% above the limit      | Emergency brake, half speed, no new passengers |
 | Position  | Outside the floors of the elevator | No new passengers                              |
 
@@ -25,6 +26,13 @@ are also checked at the moment they matter.
 - An elevator stops getting new passengers only if the others can serve all
   of its trips. The passengers it already has still arrive.
 - The allocator never chooses an elevator that is out of service.
+
+### Repair
+
+With `--repair`, technicians come to an elevator that is out of service. They
+arrive 24 seconds after the call. First the elevator brings its last passengers
+to their floors, then it goes to the lobby and opens the door. After 35 seconds
+of work it has its normal speed and gets new passengers again.
 
 ### Try it
 

@@ -7,7 +7,8 @@
 3. Our allocation method is better than the baseline.
 4. The ESP32 gives the same answers as the PC.
 5. The control center reacts to every kind of problem.
-6. The AI recognizes the traffic in request lists that it did not see before.
+6. In an emergency nobody stays in an elevator, and nobody is lost.
+7. The AI recognizes the traffic in request lists that it did not see before.
 
 ## Levels
 
@@ -23,6 +24,8 @@ Each part is tested alone, on a small building.
 | `test_standby.py`         | Empty elevators go to the busy floor, our version spreads them, a new passenger interrupts them      |
 | `test_esp32_allocator.py` | The messages to the ESP32, and a clear error when it does not answer. A local server plays the ESP32 |
 | `test_sensors.py`         | Blocked door, too much weight, vibration, speed and position. One strange reading gives no alert     |
+| `test_emergency.py`       | The elevators go to the right floor, everybody gets out, and the elevators work again                |
+| `test_gui.py`             | The page gets the AI values, the alerts and the right traffic pattern. An event does not change the past. A day has every kind of traffic |
 | `test_traffic_ai.py`      | Every pattern is recognized, more calls give a higher weight, old calls are forgotten                |
 
 ### 2. System tests
@@ -34,6 +37,7 @@ The whole simulation runs from the requests to the output.
 | `test_simulator.py`  | Every passenger has ASSIGN, PICKUP and DROPOFF in this order, the total matches the output, the results can be repeated |
 | `test_standby.py`    | Everybody arrives also when empty elevators move                                                                        |
 | `test_sensors.py`    | Everybody arrives also when one elevator goes out of service                                                            |
+| `test_emergency.py`  | Everybody arrives or leaves the building. In a tornado the elevators are in the lobby, and in a tsunami they are high. The firefighters stop one floor below the fire. A broken elevator is repaired |
 | `test_traffic_ai.py` | Everybody arrives with the AI method                                                                                    |
 
 ### 3. Comparison tests
@@ -56,9 +60,15 @@ elevators. All 800 answers were the same.
 
 ### 5. GUI check (manual)
 
-- The average time is the same as in the terminal.
+- The clock goes on for 24 hours, and the light and the traffic follow it.
 - Changing the number of floors and elevators works.
 - Passengers walk out of the elevator and do not jump.
+- Morning, Lunch, Evening and Night go to this hour. A fallen building stays fallen.
+- With 3x and 10x the cars, the people and the train are also faster.
+- Every event starts at once, and nobody jumps to another place.
+- After every event the elevators and the city are normal again.
+- The keyboard, the arrow buttons and a double click move the camera.
+- The sound can be turned on and off.
 
 ## Edge cases
 

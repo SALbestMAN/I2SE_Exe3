@@ -16,6 +16,7 @@ flowchart LR
     B -->|waiting floors| S
     S -->|sensor readings| K[Control center, optional]
     K -->|slow down, stop service| S
+    X[Emergency, optional] -->|recall, release| S
     S --> O[Output file]
     S --> U[GUI]
 ```
@@ -34,6 +35,8 @@ flowchart LR
   passengers. See [Comparison with a paper](paper-comparison.md).
 - **Control center (optional):** reads the sensors of all the elevators and
   reacts to problems. See [Sensors and AI](sensors-and-ai.md).
+- **Emergency (optional):** brings everybody out of the elevators in an
+  earthquake or a fire. See [Emergencies](emergencies.md).
 - **Output:** writes the allocations and the elevator stops to a file.
 - **GUI:** shows the elevators and passengers of a simulation.
 

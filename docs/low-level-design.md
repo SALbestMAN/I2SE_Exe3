@@ -20,6 +20,17 @@ classDiagram
     Elevator --> ElevatorSensors : optional
     ControlCenter --> Building
     ControlCenter ..> Reading
+    ControlCenter --> RepairTeam : optional
+    Emergency <|-- TimedEmergency
+    TimedEmergency <|-- Earthquake
+    TimedEmergency <|-- Tornado
+    TimedEmergency <|-- Tsunami
+    TimedEmergency <|-- Volcano
+    TimedEmergency <|-- Meteors
+    TimedEmergency <|-- Monster
+    Emergency <|-- Fire
+    Emergency --> Building
+    Simulator --> Emergency : optional
     ElevatorSensors ..> Reading
     Simulator --> Building
     Simulator --> Allocator
@@ -59,6 +70,12 @@ One elevator and its current state.
 - `step(dt)`: advances the elevator by `dt` seconds and returns the
   events that happened, such as pickups and drop-offs
 
+- `recall(floor)`: emergency or repair: go there and let everybody out.
+  Returns the passengers who still waited
+- `closest_stop()`: the first floor where it can stop now
+- `is_recalled()`: is it there, empty and with an open door?
+- `release()`: work normally again
+
 A new passenger can interrupt an empty ride. If the passenger is behind the
 elevator, it stops at the next possible floor and then turns.
 
@@ -78,6 +95,8 @@ Creates a random request list for a building.
 - Created with: `building`, `pattern` (morning, evening, lunch or even)
 - `generate(count, duration_s)`: returns requests ordered by time
 - `save(path, requests)`: writes the list to a CSV file
+- `generate_day(building, day)`: a function that creates 24 hours of requests.
+  The traffic pattern changes with the hour, as the table `DAY` says
 
 ### Allocator (`allocator.py`, abstract)
 
@@ -162,16 +181,44 @@ Watches all the elevators.
 - `report(time_s, elevator_id, problem, reaction)`: adds an alert
 - `save(folder)`: writes `readings.csv` and `alerts.csv`
 
+### RepairTeam (`sensors.py`)
+
+The technicians. They repair one elevator after the other.
+
+- `call(time_s, elevator)`: adds a repair
+- `update(time_s)`: works on the first repair, and returns the elevators that
+  work again
+
+### Emergency (`emergency.py`, abstract)
+
+- Created with: `building` and `start_s`, the time of the alarm
+- `update(time_s)`: recalls the elevators, and releases them at the end
+- `leave(request, time_s, floor, elevator_id)`: a passenger leaves the building
+- `safe_floor(elevator)`: where the elevator lets everybody out
+- `is_safe(time_s)`: may the elevators work again?
+
+### TimedEmergency (extends Emergency)
+
+An emergency with a fixed length: `DANGER_S` and then `CHECK_S`. The elevators
+stop at the closest floor. `Earthquake`, `Volcano`, `Meteors` and `Monster` use
+this rule. With `falls=True` our own building falls after everybody left it.
+`Tornado` changes the safe floor to the lobby, and `Tsunami` to a high floor.
+
+### Fire (extends Emergency)
+
+Uses the lobby, and then brings the firefighters up and down.
+See [Emergencies](emergencies.md).
+
 ### Simulator (`simulator.py`)
 
 Runs the simulation.
 
 - Created with: `building`, `requests`, `allocator`, and optionally
-  `standby` and `control`
+  `standby`, `control` and `emergencies`
 - `step()`: handles new requests, moves all elevators by 0.1 seconds and
   updates the control center
 - `run()`: repeats `step` until all passengers have arrived
-- `is_finished()`: have all passengers arrived?
+- `is_finished()`: did all passengers arrive or leave in an emergency?
 - `total_waiting_time()`: sum of (arrival time - call time)
 
 ### OutputWriter (`output.py`)
@@ -182,12 +229,24 @@ Runs the simulation.
 
 ### GUI (`gui.py` and the `gui` folder)
 
-- `run_simulation(floors, elevators, method)`: runs a simulation and
-  returns the elevators' positions and the passengers' times
+- `run_simulation(floors, elevators, method, sensors, worn, pattern, events, day)`: runs a
+  simulation and returns the elevators' positions, the passengers' times, and
+  the values of the AI and the sensors
+- `read_events(text)`: reads the events of the user, such as `fire:120.5:7`
 - `GuiHandler`: a small local web server. It sends the page to the
-  browser, and the results of `run_simulation` as JSON
-- `gui/app.js`: draws the results in the browser. It does not calculate
-  the simulation
+  browser, and the results of `run_simulation` as JSON.
+  Only one simulation runs at a time, and an old question that still waits is
+  skipped when a newer one arrives
+- `gui/3d/app3d.js`: draws the tower, the elevators and the passengers, and
+  handles the buttons. It does not calculate the simulation
+- `gui/3d/camera.js`: the camera views, the mouse and the keyboard
+- `gui/3d/city.js`: the streets, and a different building on every place
+- `gui/3d/events.js`: the fire, the repair and their teams
+- `gui/3d/disasters.js`: the other emergencies and the damage in the city
+- `gui/3d/rescue.js`: helicopters, ambulances, and things that fly and explode
+- `gui/3d/world.js`: the city around the tower and the light of the day
+- `gui/3d/people.js` and `gui/3d/sound.js`: the walking people and the sound
+- `gui/panels.js`: the AI and sensors panels
 
 ## Design principles
 
