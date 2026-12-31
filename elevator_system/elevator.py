@@ -34,6 +34,8 @@ class Elevator:
         self.empty_goal = None  # the floor it is going to without passengers
         self.in_service = True  # False: it does not get new passengers
         self.capacity = self._normal_capacity()
+        self.recall_floor = None  # emergency: go there and let everybody out
+        self.recall_done = False
         self.sensors = None  # optional, see sensors.py
 
         # Seed for random boarding times. None means: always use the average.
@@ -67,6 +69,8 @@ class Elevator:
         Returns the events that happened: a list of (event, request).
         The events are PICKUP and DROPOFF. With sensors also OVERLOAD and DOOR_BLOCKED.
         """
+        if self.recall_floor is not None:
+            return self._step_recall(dt)
         if self.door_action is not None:
             return self._step_doors(dt)
         self.target = self._choose_target()
@@ -78,6 +82,71 @@ class Elevator:
             return self._step_doors(dt)
         self._move(dt)
         return []
+
+    # ---------- Emergency ----------
+
+    def closest_stop(self):
+        """The first floor where the elevator can stop now."""
+        if self.speed == 0:
+            return min(self.floors, key=lambda f: abs(f - self.position))
+        goal = self.empty_goal if self.target is None else self.target
+        ahead = [f for f in self.floors if f == goal or self._can_stop_at(f)]
+        return min(ahead, key=self._distance_ahead)
+
+    def recall(self, floor):
+        """Go to this floor, and let everybody out there.
+
+        Returns the passengers who still waited: they do not get this elevator.
+        """
+        left, self.waiting = self.waiting, []
+        if self.speed > 0:  # turn at the closest floor, if the goal is behind us
+            self.empty_goal = floor if self._can_stop_at(floor) else self.closest_stop()
+        self.recall_floor = self.standby_floor = floor
+        self.recall_done = False
+        self.target = None
+        if self.position == floor and self.door_action not in (None, "close"):
+            self._start_door_action("open", None, 0.0)  # the door is already open
+        elif self.door_action is not None:
+            self._start_door_action("close", None, self.door_close_s)
+        return left
+
+    def is_recalled(self):
+        """Is it at the emergency floor, empty and with an open door?"""
+        return self.recall_floor is not None and self.recall_done
+
+    def release(self):
+        """The emergency is over: close the door and work again."""
+        self.recall_floor = None
+        self.recall_done = False
+        self.standby_floor = None
+        self._start_door_action("close", None, self.door_close_s)
+
+    def _step_recall(self, dt):
+        if self.recall_done:
+            return []  # waits with an open door
+        if self.door_action is None:
+            self._move_empty(dt)  # it does not stop for passengers
+            if self.speed == 0 and self.position == self.recall_floor:
+                self._start_door_action("open", None, self.door_open_s)
+            return []
+
+        self.door_time_left -= dt
+        if self.door_time_left > 1e-9:
+            return []
+        events = []
+        if self.door_action == "close":
+            self.door_action = None
+            return []
+        if self.door_action == "exit":
+            self.passengers.remove(self.door_request)
+            events.append(("EVACUATED", self.door_request))
+        if self.passengers:
+            r = self.passengers[0]
+            self._start_door_action("exit", r, self._boarding_duration(r, "exit"))
+        else:
+            self.recall_done = True
+            self._start_door_action("open", None, 0.0)
+        return events
 
     # ---------- Choosing where to go ----------
 

@@ -6,11 +6,14 @@ from .output import OutputWriter
 class Simulator:
     DT = 0.1  # seconds in each step
 
-    def __init__(self, building, requests, allocator, standby=None, control=None):
+    def __init__(
+        self, building, requests, allocator, standby=None, control=None, emergencies=()
+    ):
         self.building = building
         self.allocator = allocator
         self.standby = standby  # optional: where empty elevators should wait
         self.control = control  # optional: the control center of the sensors
+        self.emergencies = emergencies  # optional: see emergency.py
         self.output = OutputWriter()
         self.time_s = 0.0
         self.steps = 0
@@ -21,23 +24,36 @@ class Simulator:
             elevator.seed = building.seed  # turn on random boarding times
 
     def run(self):
-        """Run until all the passengers have arrived."""
+        """Run until all the passengers have arrived (or left in an emergency)."""
         while not self.is_finished():
             self.step()
 
     def is_finished(self):
-        return len(self.waiting_times) == self.total_requests
+        if any(e.state != "over" for e in self.emergencies):
+            return False
+        if self.control and self.control.is_repairing():
+            return False
+        left = sum(len(e.evacuated) for e in self.emergencies)
+        return len(self.waiting_times) + left == self.total_requests
 
     def step(self):
         """Advance the whole building by one step."""
         self.steps += 1
         self.time_s = self.steps * self.DT
 
+        for emergency in self.emergencies:
+            emergency.update(self.time_s)
+        alarm = next((e for e in self.emergencies if e.is_active()), None)
+
         # 1. Give each new request to an elevator
         while self.future and self.future[0].time_s <= self.time_s:
-            self._assign(self.future.pop(0))
+            request = self.future.pop(0)
+            if alarm:  # this passenger hears the alarm and takes the stairs
+                alarm.leave(request, self.time_s, request.src)
+            else:
+                self._assign(request)
 
-        if self.standby:
+        if self.standby and not alarm:
             self.standby.update(
                 self.time_s, [e for e in self.building.elevators if e.in_service]
             )
@@ -45,6 +61,11 @@ class Simulator:
         # 2. Move all the elevators
         for elevator in self.building.elevators:
             for event, request in elevator.step(self.DT):
+                if event == "EVACUATED":
+                    alarm.leave(
+                        request, self.time_s, elevator.position, elevator.id
+                    )
+                    continue
                 if event == "OVERLOAD":
                     self.control.report(
                         self.time_s,
@@ -68,7 +89,7 @@ class Simulator:
 
         # 3. Read the sensors
         if self.control:
-            self.control.update(self.time_s)
+            self.control.update(self.time_s, repair=not alarm)
 
     def _assign(self, request):
         if self.standby:
