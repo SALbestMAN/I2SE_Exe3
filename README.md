@@ -1,3 +1,7 @@
+<p align="right">
+  <img src="https://github.com/user-attachments/assets/ddbb6961-2f80-4a1b-a36d-208701f05dec" width="170"/>
+</p>
+
 # I2SE Exercise 3 - End-to-End design of a smart elevator system
 
 A system that chooses the best elevator for each passenger request,
