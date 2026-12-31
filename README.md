@@ -110,14 +110,14 @@ The GUI shows the simulation in a 3D city:
 - **Watch the disaster:** only during a disaster. **From the sky** follows it, and
   **Citizen** follows a person on the street
 
-| Keys               | What they do            |
-| ------------------ | ----------------------- |
-| Arrows or W A S D  | Move                    |
-| Q and E            | Turn                    |
-| R and F            | Up and down             |
-| + and -, or wheel  | Closer and further away |
-| Space              | Pause                   |
-| Double click       | Fly to this place       |
+| Keys              | What they do            |
+| ----------------- | ----------------------- |
+| Arrows or W A S D | Move                    |
+| Q and E           | Turn                    |
+| R and F           | Up and down             |
+| + and -, or wheel | Closer and further away |
+| Space             | Pause                   |
+| Double click      | Fly to this place       |
 
 - **Sound:** on from the first click, with a button to turn it off
 
@@ -163,7 +163,5 @@ Train the AI model again (a few minutes):
 
 - The standby method is based on I-N. Tsai et al., _Optimization of Elevator
   Standby Scheduling Strategy in Smart Buildings_, 2025.
-- The 3D GUI uses three.js. The city was made with Blender, and the voices are
-  computer voices. All the sources are in [the GUI credits](gui/3d/CREDITS.md).
+
 - The people are based on the MakeHuman base mesh (CC0).
-- AI (Claude) was used for help with the design, the code, the images and the sounds.
