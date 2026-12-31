@@ -187,3 +187,9 @@ Train the AI model again (a few minutes):
   Standby Scheduling Strategy in Smart Buildings_, 2025.
 
 - The people are based on the MakeHuman base mesh (CC0).
+
+
+## Authors
+
+**Solution & Implementation:**
+**Salman Batheesh** & **Adi Kassem**
